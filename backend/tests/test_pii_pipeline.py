@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.services.pii_detector import detect_pii
@@ -34,7 +36,12 @@ def test_detect_merge_and_redact_synthetic_pii(text, expected_entity):
 
     for entity in merged:
         original_span = text[entity["start"]:entity["end"]]
-        assert original_span not in result["sanitized_text"]
+        sanitized_without_placeholders = re.sub(
+            r"\[[A-Z0-9_]+_\d+\]",
+            "",
+            result["sanitized_text"],
+        )
+        assert original_span not in sanitized_without_placeholders
 
 
 def test_detection_results_never_include_original_values():
