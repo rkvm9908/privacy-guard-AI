@@ -1469,3 +1469,190 @@ button:disabled { cursor:not-allowed; opacity:.48; }
   .account-profile-link { gap:8px; }
   .account-profile-link .account-details strong { max-width:150px; }
 }
+
+
+/* Final responsive containment pass for settings cards and mobile sign-in */
+.settings-redesign,
+.settings-feature-section,
+.settings-feature-card,
+.settings-feature-row,
+.settings-row-copy {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+}
+.settings-redesign { width:100%; }
+.settings-feature-section { display:flex!important; flex-direction:column!important; width:100%; }
+.settings-feature-card {
+  display:block;
+  width:100%!important;
+  max-width:100%!important;
+  overflow:hidden;
+  contain:layout paint;
+}
+.settings-feature-row { width:100%; }
+.settings-row-copy { overflow-wrap:anywhere; }
+.settings-row-copy p { overflow-wrap:anywhere; }
+.settings-feature-heading { width:100%; min-width:0; }
+.settings-section-count { justify-self:end; }
+
+/* Keep every child inside its own card instead of painting past the border. */
+.settings-feature-card > * { min-width:0; max-width:100%; }
+.settings-feature-row .settings-status { max-width:100%; }
+.settings-notice-redesign { box-sizing:border-box; width:100%; max-width:100%; }
+@media (max-width:760px) {
+  .page-content { min-width:0; overflow-x:hidden; }
+  .page-transition { min-width:0; max-width:100%; }
+  .settings-redesign { gap:19px; padding-right:0; padding-left:0; }
+  .settings-feature-section { gap:11px; }
+  .settings-feature-card { padding:0 13px; }
+  .settings-feature-row {
+    grid-template-columns:20px 32px minmax(0,1fr)!important;
+    column-gap:9px!important;
+    row-gap:7px!important;
+    padding:14px 0!important;
+  }
+  .settings-feature-row .settings-row-copy { grid-column:3; }
+  .settings-feature-row .settings-status {
+    grid-column:3;
+    justify-self:start;
+    margin:0;
+  }
+  .settings-feature-heading {
+    grid-template-columns:36px minmax(0,1fr)!important;
+    column-gap:11px!important;
+  }
+  .settings-section-count { grid-column:2; justify-self:start; margin:0!important; }
+}
+
+/* Mobile login gets a dedicated single-column layout with no desktop min-width leakage. */
+@media (max-width:760px) {
+  .login-experience {
+    display:block!important;
+    width:100%;
+    min-height:100svh;
+    height:auto;
+    padding:0!important;
+    overflow-x:hidden;
+  }
+  .login-experience-shell {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    min-height:100svh;
+    height:auto;
+    margin:0;
+    overflow:hidden;
+    border:0;
+    border-radius:0;
+    animation:none;
+  }
+  .login-story-panel,
+  .login-access-panel {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0!important;
+    max-width:100%;
+  }
+  .login-story-panel {
+    flex:0 0 auto;
+    min-height:0!important;
+    padding:23px 22px 17px!important;
+  }
+  .login-story-copy { margin-top:31px!important; }
+  .login-story-copy h1 {
+    max-width:100%;
+    font-size:clamp(29px,8vw,36px)!important;
+    letter-spacing:-1.6px;
+    overflow-wrap:normal;
+  }
+  .login-story-copy p { max-width:100%; font-size:10px; }
+  .login-artwork {
+    display:block;
+    width:100%;
+    min-width:0;
+    min-height:150px!important;
+    margin:2px 0 0;
+    overflow:hidden;
+  }
+  .login-art-orbit { left:50%; }
+  .login-art-shield { left:50%; }
+  .chip-detect { top:12%; right:0!important; }
+  .chip-redact { bottom:10%; left:0!important; }
+  .login-art-caption { font-size:6px; }
+  .login-story-bottom { flex-wrap:wrap; font-size:6px; }
+  .login-access-panel {
+    flex:1 0 auto;
+    padding:24px 22px 20px!important;
+  }
+  .login-access-content {
+    width:100%;
+    max-width:440px;
+    margin:10px auto 27px!important;
+  }
+  .login-access-icon { display:none!important; }
+  .login-access-content h2 { font-size:32px!important; }
+  .login-google-cta { min-height:54px; }
+}
+@media (max-width:420px) {
+  .login-story-panel { padding-right:18px!important; padding-left:18px!important; }
+  .login-story-copy { margin-top:25px!important; }
+  .login-story-copy h1 { font-size:30px!important; }
+  .login-artwork { min-height:132px!important; }
+  .login-art-shield { width:59px; height:69px; }
+  .art-orbit-one { width:128px; }
+  .art-orbit-two { width:104px; }
+  .art-orbit-three { width:78px; }
+  .login-art-chip { gap:6px; padding:6px 7px; }
+  .login-art-chip > span { width:20px; height:20px; }
+  .login-art-chip strong { font-size:6px; }
+  .login-art-chip small { font-size:5.5px; }
+  .login-access-panel { padding-right:19px!important; padding-left:19px!important; }
+}
+
+/* Logout button contains exactly one visual child: keep the glyph mathematically centred. */
+.sidebar-account .logout-control {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  align-self:center!important;
+  flex:0 0 36px!important;
+  width:36px!important;
+  height:36px!important;
+  min-width:36px;
+  padding:0!important;
+}
+.sidebar-account .logout-control .logout-button {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 34px!important;
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  max-width:34px!important;
+  padding:0!important;
+  margin:0!important;
+  line-height:0!important;
+  font-size:0!important;
+  box-sizing:border-box!important;
+}
+.sidebar-account .logout-control .logout-button > svg {
+  display:block!important;
+  flex:0 0 16px!important;
+  width:16px!important;
+  height:16px!important;
+  margin:0!important;
+  position:static!important;
+  transform:none!important;
+}
+.sidebar-account .logout-control .logout-spinner {
+  display:block;
+  flex:0 0 14px;
+  width:14px;
+  height:14px;
+  margin:0;
+}
