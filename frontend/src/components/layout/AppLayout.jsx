@@ -58,7 +58,7 @@ function Icon({ name, size = 19 }) {
 
 function Brand() {
   return (
-    <div className="sidebar-brand">
+    <div className="sidebar-brand" aria-label="PrivacyGuard AI">
       <span className="brand-symbol"><Icon name="shield" size={22} /></span>
       <span className="brand-name">privacy<span>guard</span><sup>AI</sup></span>
     </div>
@@ -151,6 +151,7 @@ export default function AppLayout() {
 
         <div className="sidebar-spacer" />
 
+        <div className="sidebar-footer-group">
         <div className="sidebar-privacy-card">
           <div className="privacy-card-orb"><Icon name="shield" size={20} /></div>
           <span className="privacy-card-kicker">PRIVACY, FIRST</span>
@@ -169,6 +170,7 @@ export default function AppLayout() {
         </div>
 
         <div className="sidebar-version">PRIVACYGUARD AI <span>·</span> V1.0</div>
+        </div>
       </aside>
 
       <main className="main-area">
