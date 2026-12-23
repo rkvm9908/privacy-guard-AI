@@ -16,7 +16,7 @@
 .composer-footer, .history-api-heading, .history-api-toolbar, .history-api-detail-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .composer-footer { margin-top: 12px; }
 .result p { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); margin-bottom: 8px; }
-button.primary-button { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary-button { background: var(--accent); border-color: var(--accent); color: #000000; }
 
 .history-api-search { flex: 1; display: flex; align-items: center; gap: 8px; }
 .history-api-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }

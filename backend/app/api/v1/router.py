@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter
 
 from app.api.v1.auth import router as auth_router
@@ -15,3 +16,4 @@ api_router.include_router(chat_router)
 api_router.include_router(dashboard_router)
 api_router.include_router(privacy_router)
 api_router.include_router(history_router)
+api_router.include_router(settings_router)

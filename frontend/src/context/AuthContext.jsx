@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { AuthContext } from './auth-context'
 import { supabase } from '../services/supabase'
@@ -55,7 +56,7 @@ export function AuthProvider({ children }) {
 
   const signInWithGoogle = async (redirectPath = '/dashboard') => {
     if (!supabase) {
-      throw new Error('Supabase configuration is missing. Check your frontend environment variables.')
+      throw new Error('Supabase configuration is missing.')
     }
 
     const safePath =
@@ -73,7 +74,7 @@ export function AuthProvider({ children }) {
       redirectUrl.hash = ''
     }
 
-    return await supabase.auth.signInWithOAuth({
+    return supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: redirectUrl.toString(),
@@ -85,6 +86,28 @@ export function AuthProvider({ children }) {
     })
   }
 
+  const login = async (email, password) => {
+    if (!supabase) {
+      throw new Error('Supabase configuration is missing.')
+    }
+
+    return supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    })
+  }
+
+  const register = async (email, password) => {
+    if (!supabase) {
+      throw new Error('Supabase configuration is missing.')
+    }
+
+    return supabase.auth.signUp({
+      email: email.trim(),
+      password,
+    })
+  }
+
   const logout = async () => {
     if (!supabase) {
       throw new Error('Supabase configuration is missing.')
@@ -92,9 +115,7 @@ export function AuthProvider({ children }) {
 
     const { error } = await supabase.auth.signOut()
 
-    if (error) {
-      throw error
-    }
+    if (error) throw error
 
     setUser(null)
     setSession(null)
@@ -108,6 +129,8 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(session?.access_token && user),
         isConfigured: Boolean(supabase),
+        login,
+        register,
         signInWithGoogle,
         logout,
       }}
