@@ -1411,3 +1411,61 @@ button:disabled { cursor:not-allowed; opacity:.48; }
   .settings-feature-row .settings-status { grid-column:3; justify-self:start; margin-top:2px; }
 }
 @media (prefers-reduced-motion:reduce) { .settings-redesign * { scroll-behavior:auto; } }
+
+
+/* Account shortcuts and logout icon: one consistent hit area and true centering */
+.sidebar-account {
+  display:flex!important; align-items:center!important; gap:8px!important;
+  min-width:0; width:100%; padding:11px 0 9px!important;
+}
+.account-profile-link {
+  display:flex; align-items:center; gap:9px; flex:1 1 auto; min-width:0;
+  color:inherit; text-decoration:none; border-radius:10px; padding:5px 4px;
+  transition:background .18s ease;
+}
+.account-profile-link:hover { background:rgba(200,243,106,.07); }
+.account-profile-link .account-avatar {
+  display:grid; place-items:center; flex:0 0 31px; width:31px; height:31px;
+  margin:0; line-height:1; text-align:center;
+}
+.account-profile-link .account-details {
+  display:flex; flex-direction:column; justify-content:center; gap:3px;
+  flex:1 1 auto; min-width:0; align-self:auto;
+}
+.account-profile-link .account-details strong {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px;
+}
+.account-profile-link .account-details span { color:#93a798; font-size:8px; }
+.sidebar-account .logout-control {
+  display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px;
+  margin:0; padding:0;
+}
+.sidebar-account .logout-button {
+  display:grid!important; place-items:center!important; position:relative;
+  width:32px!important; height:32px!important; min-width:32px!important;
+  max-width:32px!important; padding:0!important; margin:0!important;
+  overflow:hidden; font-size:0!important; line-height:0!important;
+  border-radius:10px!important;
+}
+.sidebar-account .logout-button svg {
+  display:block; width:15px!important; height:15px!important;
+  min-width:15px; min-height:15px; margin:0!important;
+}
+.sidebar-account .logout-button .logout-spinner {
+  width:14px; height:14px; margin:0;
+}
+.sidebar-account .logout-error { position:absolute; max-width:210px; font-size:9px; }
+.topbar-user {
+  display:grid!important; place-items:center; flex:0 0 34px;
+  width:34px!important; height:34px!important; padding:0!important;
+  color:#e6f0e3!important; background:#29402d!important;
+  border:1px solid #456344!important; border-radius:50%!important;
+  font-size:11px!important; font-weight:750!important; line-height:1!important;
+  text-decoration:none!important; transition:background .18s ease,transform .18s ease;
+}
+.topbar-user:hover { color:#172116!important; background:#c8f36a!important; transform:translateY(-1px); }
+@media (max-width:760px) {
+  .sidebar-account { gap:7px!important; }
+  .account-profile-link { gap:8px; }
+  .account-profile-link .account-details strong { max-width:150px; }
+}
