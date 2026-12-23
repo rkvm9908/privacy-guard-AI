@@ -20,7 +20,9 @@
     radial-gradient(ellipse at 90% 85%, #14271c 0%, transparent 42%),
     var(--bg);
   color: var(--text);
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .lg *,
@@ -964,5 +966,33 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Consistent mobile typography */
+@media (max-width: 760px) {
+  .lg,
+  .lg * {
+    font-family: 'DM Sans', 'Segoe UI', sans-serif;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  .lg .lg-hero h1 {
+    font-size: clamp(2.4rem, 10vw, 3.5rem);
+  }
+
+  .lg .lg-heading h2 {
+    font-size: clamp(1.75rem, 7vw, 2.1rem);
+  }
+
+  .lg .lg-heading p,
+  .lg .lg-trust p {
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+
+  .lg .lg-google-button {
+    font-size: 0.88rem;
   }
 }
