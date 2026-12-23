@@ -384,7 +384,7 @@ def get_dashboard_stats(user_id: str) -> dict:
         report_response = _execute(
             client.table("privacy_reports")
             .select(
-                "detected_entities,total_detected,total_redacted,"
+                "message_id,detected_entities,total_detected,total_redacted,"
                 "privacy_check_passed,created_at"
             )
             .eq("user_id", user_id)
@@ -417,6 +417,7 @@ def get_dashboard_stats(user_id: str) -> dict:
 
             if len(recent_activity) < 10:
                 recent_activity.append({
+                    "message_id": report.get("message_id"),
                     "created_at": report.get("created_at"),
                     "detection_count": detected,
                     "redaction_count": redacted,
@@ -429,6 +430,25 @@ def get_dashboard_stats(user_id: str) -> dict:
             break
 
         offset += page_size
+
+    message_ids = [item["message_id"] for item in recent_activity if item.get("message_id")]
+    conversation_by_message: dict[str, str] = {}
+    if message_ids:
+        message_response = _execute(
+            client.table("messages")
+            .select("id,conversation_id")
+            .eq("user_id", user_id)
+            .in_("id", message_ids)
+        )
+        conversation_by_message = {
+            str(row["id"]): str(row["conversation_id"])
+            for row in (message_response.data or [])
+            if row.get("id") and row.get("conversation_id")
+        }
+
+    for item in recent_activity:
+        message_id = item.pop("message_id", None)
+        item["conversation_id"] = conversation_by_message.get(str(message_id)) if message_id else None
 
     return {
         "total_messages_processed": total_messages,
