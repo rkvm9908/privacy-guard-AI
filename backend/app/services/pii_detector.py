@@ -36,10 +36,15 @@ def build_analyzer() -> AnalyzerEngine:
         supported_languages=["en"],
     )
 
-    # Indian mobile number recognizer
+    # Indian mobile number recognizer.
+    # Supports 9876543210, 98765 43210, 98765-43210,
+    # and an optional +91 country prefix.
     mobile_pattern = Pattern(
         name="indian_mobile",
-        regex=r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{9}(?!\d)",
+        regex=(
+            r"(?<!\d)(?:\+91[\s-]?)?"
+            r"[6-9]\d{4}[ -]?\d{5}(?!\d)"
+        ),
         score=0.85,
     )
 
@@ -63,7 +68,7 @@ def build_analyzer() -> AnalyzerEngine:
         supported_language="en",
     )
 
-    # Indian PAN format
+    # Indian PAN format.
     pan_pattern = Pattern(
         name="pan_format",
         regex=r"(?<![A-Z0-9])[A-Z]{5}\d{4}[A-Z](?![A-Z0-9])",
@@ -76,7 +81,7 @@ def build_analyzer() -> AnalyzerEngine:
         supported_language="en",
     )
 
-    # Indian PIN code
+    # Indian PIN code.
     pin_pattern = Pattern(
         name="indian_pin",
         regex=r"(?<!\d)[1-9]\d{5}(?!\d)",
