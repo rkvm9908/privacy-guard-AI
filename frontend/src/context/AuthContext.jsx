@@ -55,31 +55,30 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  const register = async (email, password) => {
+  // Google OAuth login
+  const signInWithGoogle = async () => {
     if (!supabase) {
       throw new Error('Supabase configuration is missing.')
     }
 
-    return supabase.auth.signUp({
-      email,
-      password,
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
       options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
+        redirectTo: `${window.location.origin}/dashboard`,
+        queryParams: {
+          prompt: 'select_account',
+        },
       },
     })
-  }
 
-  const login = async (email, password) => {
-    if (!supabase) {
-      throw new Error('Supabase configuration is missing.')
+    if (error) {
+      throw error
     }
 
-    return supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+    return data
   }
 
+  // Logout
   const logout = async () => {
     if (!supabase) {
       throw new Error('Supabase configuration is missing.')
@@ -103,8 +102,7 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(session?.access_token),
         isConfigured: Boolean(supabase),
-        register,
-        login,
+        signInWithGoogle,
         logout,
       }}
     >
