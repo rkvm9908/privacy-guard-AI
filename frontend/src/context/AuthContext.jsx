@@ -1,89 +1,85 @@
+
 import { useEffect, useState } from 'react'
 import { AuthContext } from './auth-context'
 import { supabase } from '../services/supabase'
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
   const [session, setSession] = useState(null)
+  const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(Boolean(supabase))
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase) return undefined
 
     let mounted = true
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return
-      setSession(newSession)
-      setUser(newSession?.user ?? null)
+
+      setSession(nextSession ?? null)
+      setUser(nextSession?.user ?? null)
       setLoading(false)
     })
 
-    const initializeAuth = async () => {
-      try {
-        const { data, error } = await supabase.auth.getSession()
-        if (!mounted) return
-
-        if (error) {
-          setSession(null)
-          setUser(null)
-        } else {
-          setSession(data.session)
-          setUser(data.session?.user ?? null)
-        }
-      } catch {
-        if (!mounted) return
-        setSession(null)
-        setUser(null)
-      } finally {
-        if (mounted) setLoading(false)
-      }
-    }
-
-    initializeAuth()
     return () => {
       mounted = false
       subscription.unsubscribe()
     }
   }, [])
 
-  const signInWithGoogle = async () => {
-    if (!supabase) throw new Error('Supabase configuration is missing.')
+  const signInWithGoogle = async (redirectPath = '/dashboard') => {
+    if (!supabase) {
+      throw new Error('Supabase configuration is missing.')
+    }
+
+    const safePath =
+      typeof redirectPath === 'string' &&
+      redirectPath.startsWith('/') &&
+      !redirectPath.startsWith('//')
+        ? redirectPath
+        : '/dashboard'
+
+    const redirectTo = new URL(safePath, window.location.origin).toString()
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/dashboard`,
-        queryParams: { prompt: 'select_account' },
+        redirectTo,
+        queryParams: {
+          prompt: 'select_account',
+        },
       },
     })
 
     if (error) throw error
+
     return data
   }
 
   const logout = async () => {
-    if (!supabase) throw new Error('Supabase configuration is missing.')
+    if (!supabase) {
+      throw new Error('Supabase configuration is missing.')
+    }
+
     const { error } = await supabase.auth.signOut()
+
     if (error) throw error
-    setUser(null)
-    setSession(null)
+  }
+
+  const value = {
+    user,
+    session,
+    loading,
+    isAuthenticated: Boolean(session?.access_token && user),
+    isConfigured: Boolean(supabase),
+    signInWithGoogle,
+    logout,
   }
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        session,
-        loading,
-        isAuthenticated: Boolean(session?.access_token),
-        isConfigured: Boolean(supabase),
-        signInWithGoogle,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   )

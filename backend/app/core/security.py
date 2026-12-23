@@ -9,19 +9,25 @@ async def verify_supabase_token(access_token: str) -> dict:
     """
     Verify a Supabase access token using Supabase Auth.
 
-    The original token must never be logged or stored.
+    Never log or store the access token.
     """
 
-    if not settings.supabase_url or not settings.supabase_publishable_key:
+    if (
+        not settings.SUPABASE_URL
+        or not settings.SUPABASE_PUBLISHABLE_KEY
+    ):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service is not configured.",
         )
 
-    url = f"{settings.supabase_url.rstrip('/')}/auth/v1/user"
+    url = (
+        f"{settings.SUPABASE_URL.rstrip('/')}"
+        "/auth/v1/user"
+    )
 
     headers = {
-        "apikey": settings.supabase_publishable_key,
+        "apikey": settings.SUPABASE_PUBLISHABLE_KEY,
         "Authorization": f"Bearer {access_token}",
     }
 
@@ -62,10 +68,10 @@ async def verify_supabase_token(access_token: str) -> dict:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service timed out.",
-        )
+        ) from None
 
     except httpx.HTTPError:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service is unavailable.",
-        )
+        ) from None

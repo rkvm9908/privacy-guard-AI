@@ -1,26 +1,360 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  deleteHistory,
+  getHistory,
+  listHistory,
+} from '../services/api'
 
-export default function History() {
+function formatDate(value) {
+  if (!value) return 'Date unavailable'
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Date unavailable'
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
+function getErrorMessage(error) {
   return (
-    <div className="page-stack history-page">
-      <div className="page-heading">
-        <div><span className="eyebrow"><i /> YOUR ACTIVITY</span><h1>Conversation history</h1><p>Find and revisit your previously processed conversations.</p></div>
-        <Link to="/chat" className="primary-button"><span>＋</span> New conversation</Link>
+    error?.response?.data?.detail ||
+    error?.message ||
+    'Something went wrong. Please try again.'
+  )
+}
+
+function HistoryIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M3.5 12A8.5 8.5 0 1 0 6 6"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M3.5 5.5V10H8"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 7.5V12L15 14"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function EmptyHistory({ searching = false }) {
+  return (
+    <div className="history-api-empty">
+      <div className="history-api-empty-icon">
+        <HistoryIcon />
       </div>
 
-      <section className="history-toolbar">
-        <div className="history-search"><span>⌕</span><input type="search" placeholder="Search conversations" aria-label="Search conversations" disabled /><kbd>⌘ K</kbd></div>
-        <span className="history-filter">All conversations <span>⌄</span></span>
+      <h2>{searching ? 'No matching conversations' : 'No conversations yet'}</h2>
+
+      <p>
+        {searching
+          ? 'Try another search term to find a conversation.'
+          : 'Your saved conversations will appear here after you start chatting.'}
+      </p>
+
+      {!searching && (
+        <Link to="/chat" className="primary-button">
+          Start a conversation <span>→</span>
+        </Link>
+      )}
+    </div>
+  )
+}
+
+export default function History() {
+  const [search, setSearch] = useState('')
+  const [conversations, setConversations] = useState([])
+  const [total, setTotal] = useState(0)
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  const [selectedConversation, setSelectedConversation] = useState(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState('')
+  const [deletingId, setDeletingId] = useState(null)
+
+  // Search and load conversations from the authenticated backend.
+  useEffect(() => {
+    let active = true
+
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      setError('')
+
+      try {
+        const result = await listHistory({
+          search,
+          limit: 20,
+          offset: 0,
+        })
+
+        if (!active) return
+
+        setConversations(result.conversations || [])
+        setTotal(result.total || 0)
+      } catch (requestError) {
+        if (!active) return
+
+        setConversations([])
+        setTotal(0)
+        setError(getErrorMessage(requestError))
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
+    }, 300)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [search, refreshKey])
+
+  async function handleOpenConversation(conversationId) {
+    setSelectedConversation(null)
+    setDetailError('')
+    setDetailLoading(true)
+
+    try {
+      const result = await getHistory(conversationId)
+      setSelectedConversation(result)
+    } catch (requestError) {
+      setDetailError(getErrorMessage(requestError))
+    } finally {
+      setDetailLoading(false)
+    }
+  }
+
+  async function handleDeleteConversation(conversationId) {
+    const confirmed = window.confirm(
+      'Delete this conversation and its saved messages? This action cannot be undone.',
+    )
+
+    if (!confirmed) return
+
+    setDeletingId(conversationId)
+    setError('')
+
+    try {
+      await deleteHistory(conversationId)
+
+      if (selectedConversation?.id === conversationId) {
+        setSelectedConversation(null)
+      }
+
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      setError(getErrorMessage(requestError))
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  return (
+    <div className="page-stack history-api-page">
+      <header className="history-api-heading">
+        <div>
+          <span className="eyebrow">
+            <i />
+            YOUR ACTIVITY
+          </span>
+
+          <h1>Conversation history</h1>
+
+          <p>
+            Revisit and manage your previously saved AI conversations.
+          </p>
+        </div>
+
+        <Link to="/chat" className="primary-button">
+          <span>＋</span>
+          New conversation
+        </Link>
+      </header>
+
+      <section className="history-api-toolbar">
+        <label className="history-api-search">
+          <span aria-hidden="true">⌕</span>
+
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search conversations..."
+            aria-label="Search conversations"
+          />
+
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+            >
+              ×
+            </button>
+          )}
+        </label>
+
+        <span className="history-api-total">
+          {total} {total === 1 ? 'conversation' : 'conversations'}
+        </span>
       </section>
 
-      <article className="content-card history-content">
-        <div className="history-empty-art"><div className="history-file file-back" /><div className="history-file file-front"><span>✧</span><i /><i /><i /></div><div className="history-clock">◷</div></div>
-        <span className="eyebrow">A FRESH START</span>
-        <h2>No conversations yet</h2>
-        <p>Your sanitized conversations will be listed here after chat history is connected.</p>
-        <Link to="/chat" className="primary-button">Start a conversation <span>→</span></Link>
-      </article>
-      <p className="history-footnote">Only permitted sanitized conversation content is intended to be stored.</p>
+      {error && (
+        <div className="history-api-error" role="alert">
+          <span>{error}</span>
+
+          <button
+            type="button"
+            onClick={() => setRefreshKey((current) => current + 1)}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <section className="history-api-content">
+        <div className="history-api-list">
+          {loading ? (
+            <div className="history-api-loading" aria-live="polite">
+              <span className="history-api-spinner" />
+              <p>Loading your conversations...</p>
+            </div>
+          ) : conversations.length === 0 ? (
+            <EmptyHistory searching={Boolean(search.trim())} />
+          ) : (
+            conversations.map((conversation) => (
+              <article
+                className={`history-api-item ${
+                  selectedConversation?.id === conversation.id
+                    ? 'selected'
+                    : ''
+                }`}
+                key={conversation.id}
+              >
+                <button
+                  type="button"
+                  className="history-api-item-main"
+                  onClick={() => handleOpenConversation(conversation.id)}
+                >
+                  <span className="history-api-item-icon">
+                    <HistoryIcon />
+                  </span>
+
+                  <span className="history-api-item-copy">
+                    <strong>{conversation.title}</strong>
+                    <small>
+                      Updated {formatDate(conversation.updated_at)}
+                    </small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="history-api-delete"
+                  disabled={deletingId === conversation.id}
+                  onClick={() => handleDeleteConversation(conversation.id)}
+                  aria-label={`Delete ${conversation.title}`}
+                  title="Delete conversation"
+                >
+                  {deletingId === conversation.id ? '…' : '×'}
+                </button>
+              </article>
+            ))
+          )}
+        </div>
+
+        {(detailLoading || detailError || selectedConversation) && (
+          <aside className="history-api-detail">
+            {detailLoading ? (
+              <div className="history-api-loading">
+                <span className="history-api-spinner" />
+                <p>Opening conversation...</p>
+              </div>
+            ) : detailError ? (
+              <div className="history-api-detail-error" role="alert">
+                {detailError}
+              </div>
+            ) : selectedConversation ? (
+              <>
+                <div className="history-api-detail-heading">
+                  <div>
+                    <span className="eyebrow">SAVED CONVERSATION</span>
+                    <h2>{selectedConversation.title}</h2>
+                    <p>
+                      Created {formatDate(selectedConversation.created_at)}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedConversation(null)}
+                    aria-label="Close conversation"
+                    className="history-api-close"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="history-api-messages">
+                  {selectedConversation.messages?.length ? (
+                    selectedConversation.messages.map((message) => (
+                      <article
+                        className={`history-api-message ${message.role}`}
+                        key={message.id}
+                      >
+                        <span className="history-api-message-role">
+                          {message.role === 'assistant' ? 'AI' : 'YOU'}
+                        </span>
+
+                        <p>{message.content}</p>
+
+                        <time dateTime={message.created_at}>
+                          {formatDate(message.created_at)}
+                        </time>
+                      </article>
+                    ))
+                  ) : (
+                    <p className="history-api-no-messages">
+                      This conversation has no saved messages.
+                    </p>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </aside>
+        )}
+      </section>
+
+      <p className="history-api-footnote">
+        <span aria-hidden="true">ⓘ</span>
+        Only sanitized conversation content is intended to be stored.
+        Automated PII detection may miss sensitive information.
+      </p>
     </div>
   )
 }
