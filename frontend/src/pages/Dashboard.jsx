@@ -90,7 +90,7 @@ export default function Dashboard() {
         </div>
         <div className="dashboard-metrics-grid">
           {metricCards.map((stat) => (
-            <article className="dashboard-metric-card" key={stat.label}>
+            <article className={`dashboard-metric-card ${isLoading ? 'is-loading' : ''}`} key={stat.label}>
               <div className="metric-card-top"><span className="metric-index">{stat.index} / 04</span><span className="metric-icon">{stat.icon}</span></div>
               <span className="metric-label">{stat.label}</span>
               <strong className="metric-value">{isLoading || error ? '—' : (stat.value ?? 0).toLocaleString()}</strong>
