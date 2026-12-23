@@ -1656,3 +1656,44 @@ button:disabled { cursor:not-allowed; opacity:.48; }
   height:14px;
   margin:0;
 }
+
+
+/* Workspace shortcut and unified dark glass layer */
+.workspace-switcher {
+  display:flex!important;
+  align-items:center!important;
+  width:100%;
+  min-height:58px;
+  box-sizing:border-box;
+  color:inherit!important;
+  text-decoration:none!important;
+  cursor:pointer;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease;
+}
+.workspace-switcher:hover {
+  background:linear-gradient(110deg,rgba(200,243,106,.15),rgba(200,243,106,.045))!important;
+  border-color:rgba(200,243,106,.28)!important;
+  transform:translateY(-1px);
+}
+.workspace-switcher:focus-visible {
+  outline:2px solid rgba(200,243,106,.7);
+  outline-offset:3px;
+}
+.workspace-switcher .workspace-switcher-copy strong { color:#eaf3e8; }
+.workspace-switcher .workspace-chevron { margin-left:auto; }
+
+/* Replace the leftover pale/translucent header layer with the same forest surface
+   on desktop and mobile, while keeping the content scroll layer visible softly. */
+.app-topbar {
+  background:linear-gradient(110deg,rgba(13,25,19,.97),rgba(20,35,26,.95))!important;
+  border-bottom:1px solid rgba(167,198,157,.16)!important;
+  box-shadow:0 9px 28px rgba(0,0,0,.22)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(125%)!important;
+  backdrop-filter:blur(18px) saturate(125%)!important;
+}
+@media (max-width:760px) {
+  .app-topbar {
+    background:linear-gradient(110deg,rgba(13,25,19,.985),rgba(20,35,26,.97))!important;
+  }
+  .workspace-switcher { min-height:56px; }
+}
