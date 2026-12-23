@@ -46,7 +46,7 @@ async def write_settings(
 
     if not updates or any(value is None for value in updates.values()):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Provide at least one valid setting.",
         )
 
