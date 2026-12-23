@@ -12,6 +12,7 @@ from app.database.queries import (
     get_conversation,
     get_user_settings,
     list_messages,
+    update_conversation_title,
 )
 from app.schemas.chat import (
     ChatPrivacySummary,
@@ -107,9 +108,28 @@ async def send_chat_message(
             role = item.get("role")
             content = item.get("content")
             if role in {"user", "assistant"} and isinstance(content, str):
+                # Re-sanitize stored context before forwarding it to the
+                # provider; do not rely solely on historical DB guarantees.
+                prior_entities = await run_in_threadpool(
+                    detect_pii,
+                    content,
+                )
+                prior_entities = merge_overlaps(prior_entities)
+                prior_result = await run_in_threadpool(
+                    redact_pii,
+                    content,
+                    prior_entities,
+                )
+                safe_context = prior_result["sanitized_text"]
+
+                if not isinstance(safe_context, str):
+                    raise ResponseValidationError(
+                        "Conversation context validation failed."
+                    )
+
                 contents.append({
                     "role": "model" if role == "assistant" else "user",
-                    "parts": [{"text": content}],
+                    "parts": [{"text": safe_context}],
                 })
 
         contents.append({
@@ -152,6 +172,13 @@ async def send_chat_message(
                 str(conversation_id),
                 "assistant",
                 safe_response,
+            )
+
+            await run_in_threadpool(
+                update_conversation_title,
+                user_id,
+                str(conversation_id),
+                conversation.get("title", "New conversation"),
             )
 
             await run_in_threadpool(
