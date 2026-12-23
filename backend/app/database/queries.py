@@ -352,3 +352,89 @@ def list_privacy_reports(
     )
 
     return response.data or []
+
+# --------------------------------------------------
+# DASHBOARD STATISTICS
+# --------------------------------------------------
+
+def get_dashboard_stats(user_id: str) -> dict:
+    """
+    Aggregate privacy metrics for one authenticated user.
+    Only category labels and numeric metadata are processed.
+    Original message content and PII values are never selected.
+    """
+    client = get_supabase_client()
+
+    message_response = _execute(
+        client.table("messages")
+        .select("id", count="exact", head=True)
+        .eq("user_id", user_id)
+        .eq("role", "user")
+    )
+
+    total_messages = message_response.count or 0
+    total_detected = 0
+    total_redacted = 0
+    category_counts: dict[str, int] = {}
+    recent_activity: list[dict] = []
+    page_size = 500
+    offset = 0
+
+    while True:
+        report_response = _execute(
+            client.table("privacy_reports")
+            .select(
+                "detected_entities,total_detected,total_redacted,"
+                "privacy_check_passed,created_at"
+            )
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .range(offset, offset + page_size - 1)
+        )
+
+        reports = report_response.data or []
+
+        for report in reports:
+            detected = report.get("total_detected", 0)
+            redacted = report.get("total_redacted", 0)
+
+            if type(detected) is int and detected >= 0:
+                total_detected += detected
+
+            if type(redacted) is int and redacted >= 0:
+                total_redacted += redacted
+
+            entities = report.get("detected_entities") or []
+            if isinstance(entities, list):
+                for entity in entities:
+                    if not isinstance(entity, dict):
+                        continue
+                    category = entity.get("entity_type")
+                    if isinstance(category, str) and category:
+                        category_counts[category] = (
+                            category_counts.get(category, 0) + 1
+                        )
+
+            if len(recent_activity) < 10:
+                recent_activity.append({
+                    "created_at": report.get("created_at"),
+                    "detection_count": detected,
+                    "redaction_count": redacted,
+                    "privacy_check_passed": report.get(
+                        "privacy_check_passed", False
+                    ),
+                })
+
+        if len(reports) < page_size:
+            break
+
+        offset += page_size
+
+    return {
+        "total_messages_processed": total_messages,
+        "total_pii_detected": total_detected,
+        "total_items_redacted": total_redacted,
+        "detections_by_category": category_counts,
+        "recent_activity": recent_activity,
+    }
+
