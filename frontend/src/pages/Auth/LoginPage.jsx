@@ -37,8 +37,22 @@ function PrivacyArtwork() {
           <path d="m39 65 14 14 29-31" stroke="#C8F36A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
-      <div className="login-art-chip chip-detect"><span>◎</span><div><strong>PII detection</strong><small>Identify sensitive data</small></div><i /></div>
-      <div className="login-art-chip chip-redact"><span>✳</span><div><strong>Smart redaction</strong><small>Replace before AI processing</small></div><i /></div>
+      <div className="login-art-chip chip-detect">
+        <span>◎</span>
+        <div>
+          <strong>PII detection</strong>
+          <small>Identify sensitive data</small>
+        </div>
+        <i />
+      </div>
+      <div className="login-art-chip chip-redact">
+        <span>✳</span>
+        <div>
+          <strong>Smart redaction</strong>
+          <small>Replace before AI processing</small>
+        </div>
+        <i />
+      </div>
       <span className="login-art-spark spark-a">✳</span>
       <span className="login-art-spark spark-b">✧</span>
       <div className="login-art-caption"><span>01 — PRIVATE BY DESIGN</span><span>DETECT · REDACT · PROTECT</span></div>
@@ -102,11 +116,17 @@ export default function Login() {
             <p>A calmer space to think, create and explore — with privacy-aware workflows at the heart of the experience.</p>
           </div>
           <PrivacyArtwork />
-          <div className="login-story-bottom"><span>BUILT AROUND YOUR BOUNDARIES</span><span>PRIVACYGUARD AI <b>© 2026</b></span></div>
+          <div className="login-story-bottom">
+            <span>BUILT AROUND YOUR BOUNDARIES</span>
+            <span>PRIVACYGUARD AI <b>© 2026</b></span>
+          </div>
         </section>
 
         <section className="login-access-panel">
-          <div className="login-access-topline"><span>WELCOME BACK</span><span className="login-secure-label"><i /> SECURE ACCESS</span></div>
+          <div className="login-access-topline">
+            <span>WELCOME BACK</span>
+            <span className="login-secure-label"><i /> SECURE ACCESS</span>
+          </div>
           <div className="login-access-content">
             <div className="login-access-icon"><BrandMark /></div>
             <span className="login-access-eyebrow">YOUR WORKSPACE AWAITS</span>
@@ -128,13 +148,18 @@ export default function Login() {
               {!oauthLoading && <span className="login-cta-arrow" aria-hidden="true">↗</span>}
             </button>
 
-            <div className="login-access-divider"><span>ONE ACCOUNT. PRIVATE WORKSPACE.</span></div>
+            <div className="login-access-divider">
+              <span>ONE ACCOUNT. PRIVATE WORKSPACE.</span>
+            </div>
             <div className="login-access-benefits">
               <div><span>✓</span><p><strong>Simple sign-in</strong><small>No separate password to remember.</small></p></div>
               <div><span>◇</span><p><strong>Secure authentication</strong><small>Identity handled by Google and Supabase.</small></p></div>
             </div>
           </div>
-          <div className="login-access-footer"><span>By continuing, you agree to use this workspace responsibly.</span><span>PRIVACY FIRST <b>·</b> ALWAYS</span></div>
+          <div className="login-access-footer">
+            <span>By continuing, you agree to use this workspace responsibly.</span>
+            <span>PRIVACY FIRST <b>·</b> ALWAYS</span>
+          </div>
         </section>
       </div>
     </main>
