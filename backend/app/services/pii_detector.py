@@ -1,4 +1,10 @@
+
 import logging
+import re
+from typing import Iterator
+
+import phonenumbers
+from phonenumbers import PhoneNumberMatcher
 
 from presidio_analyzer import (
     AnalyzerEngine,
@@ -7,13 +13,118 @@ from presidio_analyzer import (
 )
 from presidio_analyzer.nlp_engine import NlpEngineProvider
 
+
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------
+# CONFIGURATION
+# ---------------------------------------------------------
 
 CONFIDENCE_THRESHOLD = 0.45
 
+MAX_CHUNK_CHARS = 80_000
+CHUNK_OVERLAP = 512
+
+# Keep chunk settings smaller than spaCy's max_length.
+# The model is loaded once and reused.
+
+# ---------------------------------------------------------
+# CONTEXT WORDS
+# ---------------------------------------------------------
+
+AADHAAR_CONTEXT = [
+    "aadhaar",
+    "aadhar",
+    "uidai",
+    "uid number",
+    "aadhaar number",
+]
+
+PIN_CONTEXT = [
+    "pin code",
+    "pincode",
+    "postal code",
+    "postcode",
+    "zip code",
+]
+
+ADDRESS_CONTEXT = [
+    "address",
+    "residing at",
+    "lives at",
+    "house number",
+    "street address",
+    "delivery address",
+    "home address",
+]
+
+BANK_CONTEXT = [
+    "bank account",
+    "account number",
+    "account no",
+    "account details",
+    "savings account",
+]
+
+UPI_CONTEXT = [
+    "upi",
+    "upi id",
+    "payment id",
+    "vpa",
+]
+
+DL_CONTEXT = [
+    "driving licence",
+    "driving license",
+    "dl number",
+    "licence number",
+    "license number",
+]
+
+VOTER_ID_CONTEXT = [
+    "voter id",
+    "voter identification",
+    "voter number",
+    "elector id",
+    "epic",
+    "epic number",
+]
+# ---------------------------------------------------------
+# REGEX HELPERS
+# ---------------------------------------------------------
+
+def add_pattern(
+    analyzer: AnalyzerEngine,
+    entity: str,
+    name: str,
+    regex: str,
+    score: float,
+    context: list[str] | None = None,
+) -> None:
+    """Register a custom Presidio recognizer."""
+
+    recognizer = PatternRecognizer(
+        supported_entity=entity,
+        patterns=[
+            Pattern(
+                name=name,
+                regex=regex,
+                score=score,
+            )
+        ],
+        supported_language="en",
+        context=context or [],
+    )
+
+    analyzer.registry.add_recognizer(recognizer)
+
+
+# ---------------------------------------------------------
+# ANALYZER BUILDER
+# ---------------------------------------------------------
 
 def build_analyzer() -> AnalyzerEngine:
-    """Initialize Presidio with a lightweight English NLP model."""
+    """Build one reusable Presidio analyzer."""
 
     configuration = {
         "nlp_engine_name": "spacy",
@@ -36,104 +147,378 @@ def build_analyzer() -> AnalyzerEngine:
         supported_languages=["en"],
     )
 
-    # Indian mobile number recognizer.
-    # Supports 9876543210, 98765 43210, 98765-43210,
-    # and an optional +91 country prefix.
-    mobile_pattern = Pattern(
-        name="indian_mobile",
-        regex=(
-            r"(?<!\d)(?:\+91[\s-]?)?"
-            r"[6-9]\d{4}[ -]?\d{5}(?!\d)"
+    # -----------------------------------------------------
+    # INDIAN MOBILE NUMBER
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_PHONE_NUMBER",
+        "indian_mobile",
+        (
+            r"(?<!\d)"
+            r"(?:\+91[\s-]?)?"
+            r"[6-9]\d{4}[\s-]?\d{5}"
+            r"(?!\d)"
         ),
-        score=0.85,
+        0.85,
     )
 
-    mobile_recognizer = PatternRecognizer(
-        supported_entity="IN_PHONE_NUMBER",
-        patterns=[mobile_pattern],
-        supported_language="en",
+    # -----------------------------------------------------
+    # AADHAAR
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_AADHAAR",
+        "aadhaar_format",
+        r"(?<!\d)(?:\d{4}[\s-]?){2}\d{4}(?!\d)",
+        0.30,
+        AADHAAR_CONTEXT,
     )
 
-    # Aadhaar-like 12-digit identifier pattern.
-    # This is format detection, not official identity verification.
-    aadhaar_pattern = Pattern(
-        name="aadhaar_format",
-        regex=r"(?<!\d)(?:\d{4}[ -]?){2}\d{4}(?!\d)",
-        score=0.70,
+    # -----------------------------------------------------
+    # PAN
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_PAN",
+        "pan_format",
+        r"(?i)(?<![A-Z0-9])[A-Z]{5}\d{4}[A-Z](?![A-Z0-9])",
+        0.90,
     )
 
-    aadhaar_recognizer = PatternRecognizer(
-        supported_entity="IN_AADHAAR",
-        patterns=[aadhaar_pattern],
-        supported_language="en",
+    # -----------------------------------------------------
+    # INDIAN POSTAL PIN
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_POSTAL_CODE",
+        "indian_pin",
+        r"(?<!\d)[1-9]\d{5}(?!\d)",
+        0.30,
+        PIN_CONTEXT,
     )
 
-    # Indian PAN format.
-    pan_pattern = Pattern(
-        name="pan_format",
-        regex=r"(?<![A-Z0-9])[A-Z]{5}\d{4}[A-Z](?![A-Z0-9])",
-        score=0.90,
-    )
+    # -----------------------------------------------------
+    # INDIAN ADDRESS
+    # -----------------------------------------------------
 
-    pan_recognizer = PatternRecognizer(
-        supported_entity="IN_PAN",
-        patterns=[pan_pattern],
-        supported_language="en",
-    )
-
-    # Indian PIN code.
-    pin_pattern = Pattern(
-        name="indian_pin",
-        regex=r"(?<!\d)[1-9]\d{5}(?!\d)",
-        score=0.55,
-    )
-
-    pin_recognizer = PatternRecognizer(
-        supported_entity="IN_POSTAL_CODE",
-        patterns=[pin_pattern],
-        supported_language="en",
-    )
-
-    # Common Indian address patterns.
-    address_pattern = Pattern(
-        name="indian_address",
-        regex=(
+    add_pattern(
+        analyzer,
+        "IN_ADDRESS",
+        "indian_address",
+        (
             r"\b(?:No\.?\s*)?\d{1,4}[A-Za-z]?"
             r"(?:,\s*[\w .'-]+){0,3}"
             r",?\s*(?:Street|St|Road|Rd|Nagar|"
             r"Colony|Layout|Cross|Main Road)\b"
         ),
-        score=0.65,
+        0.65,
+        ADDRESS_CONTEXT,
     )
 
-    address_recognizer = PatternRecognizer(
-        supported_entity="IN_ADDRESS",
-        patterns=[address_pattern],
+    # -----------------------------------------------------
+    # PERSON NAME - NATURAL LANGUAGE
+    # -----------------------------------------------------
+
+    person_patterns = [
+        Pattern(
+            name="name_after_my_name_is",
+            regex=(
+                r"(?i)(?<=my name is )"
+                r"[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}"
+            ),
+            score=0.85,
+        ),
+        Pattern(
+            name="name_after_i_am",
+            regex=(
+                r"(?i)(?<=i am )"
+                r"[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}"
+            ),
+            score=0.80,
+        ),
+        Pattern(
+            name="name_after_call_me",
+            regex=(
+                r"(?i)(?<=call me )"
+                r"[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}"
+            ),
+            score=0.85,
+        ),
+        Pattern(
+            name="name_after_this_is",
+            regex=(
+                r"(?i)(?<=this is )"
+                r"[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}"
+            ),
+            score=0.80,
+        ),
+    ]
+
+    person_recognizer = PatternRecognizer(
+        supported_entity="PERSON",
+        patterns=person_patterns,
         supported_language="en",
     )
 
-    for recognizer in [
-        mobile_recognizer,
-        aadhaar_recognizer,
-        pan_recognizer,
-        pin_recognizer,
-        address_recognizer,
-    ]:
-        analyzer.registry.add_recognizer(recognizer)
+    analyzer.registry.add_recognizer(person_recognizer)
+
+    # -----------------------------------------------------
+    # DATE OF BIRTH
+    # -----------------------------------------------------
+
+    dob_patterns = [
+        Pattern(
+            name="dob_numeric",
+            regex=(
+                r"(?i)(?<=date of birth is )"
+                r"\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
+            ),
+            score=0.85,
+        ),
+        Pattern(
+            name="dob_short",
+            regex=(
+                r"(?i)(?<=dob is )"
+                r"\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
+            ),
+            score=0.85,
+        ),
+        Pattern(
+            name="born_on",
+            regex=(
+                r"(?i)(?<=born on )"
+                r"\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
+            ),
+            score=0.85,
+        ),
+    ]
+
+    dob_recognizer = PatternRecognizer(
+        supported_entity="IN_DOB",
+        patterns=dob_patterns,
+        supported_language="en",
+    )
+
+    analyzer.registry.add_recognizer(dob_recognizer)
+
+    # -----------------------------------------------------
+    # INDIAN PASSPORT
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_PASSPORT",
+        "indian_passport",
+        r"(?i)(?<![A-Z0-9])[A-Z]\d{7}(?![A-Z0-9])",
+        0.30,
+        ["passport", "passport number", "travel document"],
+    )
+
+    # -----------------------------------------------------
+    # VOTER ID / EPIC
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_VOTER_ID",
+        "indian_voter_id",
+        r"(?i)(?<![A-Z0-9])[A-Z]{3}\d{7}(?![A-Z0-9])",
+        0.30,
+        ["voter id", "epic", "voter number", "elector id"],
+    )
+
+    # -----------------------------------------------------
+    # DRIVING LICENCE
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_DRIVING_LICENSE",
+        "indian_driving_license",
+        (
+            r"(?i)(?<![A-Z0-9])"
+            r"[A-Z]{2}\s?\d{2}\s?\d{4}\s?\d{7}"
+            r"(?![A-Z0-9])"
+        ),
+        0.30,
+        DL_CONTEXT,
+    )
+
+    # -----------------------------------------------------
+    # BANK ACCOUNT NUMBER
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_BANK_ACCOUNT",
+        "bank_account_number",
+        r"(?<!\d)\d{9,18}(?!\d)",
+        0.30,
+        BANK_CONTEXT,
+    )
+
+    # -----------------------------------------------------
+    # IFSC CODE
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_IFSC",
+        "indian_ifsc",
+        r"(?i)(?<![A-Z0-9])[A-Z]{4}0[A-Z0-9]{6}(?![A-Z0-9])",
+        0.90,
+    )
+
+    # -----------------------------------------------------
+    # UPI ID
+    # -----------------------------------------------------
+
+    add_pattern(
+        analyzer,
+        "IN_UPI_ID",
+        "upi_identifier",
+        (
+            r"(?i)(?<![A-Z0-9._-])"
+            r"[A-Z0-9][A-Z0-9._-]{1,100}"
+            r"@[A-Z][A-Z0-9.-]{1,30}"
+            r"(?![A-Z0-9._-])"
+        ),
+        0.30,
+        UPI_CONTEXT,
+    )
 
     return analyzer
 
 
-# Initialize once when the application starts importing this module.
+# Load the model only once.
 analyzer = build_analyzer()
 
 
+# ---------------------------------------------------------
+# CONTEXT COLLECTION
+# ---------------------------------------------------------
+
+def get_context(text: str) -> list[str]:
+    """Find relevant context words without retaining input."""
+
+    lowered = text.lower()
+
+    context_groups = (
+            AADHAAR_CONTEXT
+            + PIN_CONTEXT
+            + ADDRESS_CONTEXT
+            + BANK_CONTEXT
+            + UPI_CONTEXT
+            + DL_CONTEXT
+            + VOTER_ID_CONTEXT
+        )
+
+    return [
+        phrase
+        for phrase in context_groups
+        if phrase in lowered
+    ]
+
+
+# ---------------------------------------------------------
+# LARGE TEXT CHUNK PROCESSING
+# ---------------------------------------------------------
+
+def iter_chunks(
+    text: str,
+    chunk_size: int = MAX_CHUNK_CHARS,
+    overlap: int = CHUNK_OVERLAP,
+) -> Iterator[tuple[int, str]]:
+    """Yield text chunks with absolute starting positions."""
+
+    if chunk_size <= overlap or overlap < 0:
+        raise ValueError("Invalid chunk configuration.")
+
+    if len(text) <= chunk_size:
+        yield 0, text
+        return
+
+    start = 0
+    total_length = len(text)
+
+    while start < total_length:
+
+        end = min(
+            start + chunk_size,
+            total_length,
+        )
+
+        if end < total_length:
+            boundary = text.rfind(
+                " ",
+                max(start, end - 1500),
+                end,
+            )
+
+            if boundary > start:
+                end = boundary
+
+        yield start, text[start:end]
+
+        if end >= total_length:
+            break
+
+        start = max(
+            end - overlap,
+            start + 1,
+        )
+
+
+# ---------------------------------------------------------
+# PHONE NUMBER DETECTION
+# ---------------------------------------------------------
+
+def detect_phone_numbers(
+    text: str,
+    offset: int = 0,
+) -> list[dict]:
+    """Detect and validate phone numbers with phonenumbers."""
+
+    results = []
+
+    try:
+        for match in PhoneNumberMatcher(
+            text,
+            "IN",
+        ):
+            number = match.number
+
+            if not phonenumbers.is_valid_number(number):
+                continue
+
+            results.append({
+                "entity_type": "IN_PHONE_NUMBER",
+                "start": offset + match.start,
+                "end": offset + match.end,
+                "score": 0.95,
+            })
+
+    except Exception:
+        logger.error("Phone number validation failed.")
+        raise
+
+    return results
+
+
+# ---------------------------------------------------------
+# MAIN PII DETECTION
+# ---------------------------------------------------------
+
 def detect_pii(text: str) -> list[dict]:
     """
-    Detect supported PII.
+    Detect supported PII and return metadata only.
 
-    Never return the original detected text.
-    Only return category, offsets and confidence.
+    Never return or log original detected values.
     """
 
     if not isinstance(text, str):
@@ -143,27 +528,88 @@ def detect_pii(text: str) -> list[dict]:
         return []
 
     try:
-        results = analyzer.analyze(
-            text=text,
-            language="en",
-            score_threshold=CONFIDENCE_THRESHOLD,
-        )
+        detections = {}
 
-        entities = []
+        for offset, chunk in iter_chunks(text):
 
-        for result in results:
-            if result.start < 0 or result.end > len(text):
-                raise ValueError("Invalid detection positions.")
+            if not chunk.strip():
+                continue
 
-            if result.start >= result.end:
-                raise ValueError("Invalid detection range.")
+            # Presidio detection.
+            results = analyzer.analyze(
+                text=chunk,
+                language="en",
+                score_threshold=CONFIDENCE_THRESHOLD,
+                context=get_context(chunk),
+                entities=[
+                    "PERSON",
+                    "EMAIL_ADDRESS",
+                    "PHONE_NUMBER",
+                    "IN_PHONE_NUMBER",
+                    "CREDIT_CARD",
+                    "IN_AADHAAR",
+                    "IN_PAN",
+                    "IN_POSTAL_CODE",
+                    "IN_ADDRESS",
+                    "IN_DOB",
+                    "IN_PASSPORT",
+                    "IN_VOTER_ID",
+                    "IN_DRIVING_LICENSE",
+                    "IN_BANK_ACCOUNT",
+                    "IN_IFSC",
+                    "IN_UPI_ID",
+                ],
+            )
 
-            entities.append({
-                "entity_type": result.entity_type,
-                "start": result.start,
-                "end": result.end,
-                "score": round(float(result.score), 3),
-            })
+            chunk_results = []
+
+            for result in results:
+
+                start = offset + result.start
+                end = offset + result.end
+
+                if (
+                    start < 0
+                    or end > len(text)
+                    or start >= end
+                ):
+                    raise ValueError(
+                        "Invalid PII detection positions."
+                    )
+
+                chunk_results.append({
+                    "entity_type": result.entity_type,
+                    "start": start,
+                    "end": end,
+                    "score": round(float(result.score), 3),
+                })
+
+            # Additional validated phone detection.
+            chunk_results.extend(
+                detect_phone_numbers(
+                    chunk,
+                    offset,
+                )
+            )
+
+            # Deduplicate identical detections.
+            for entity in chunk_results:
+
+                key = (
+                    entity["entity_type"],
+                    entity["start"],
+                    entity["end"],
+                )
+
+                previous = detections.get(key)
+
+                if (
+                    previous is None
+                    or entity["score"] > previous["score"]
+                ):
+                    detections[key] = entity
+
+        entities = list(detections.values())
 
         entities.sort(
             key=lambda item: (
@@ -174,12 +620,14 @@ def detect_pii(text: str) -> list[dict]:
         )
 
         logger.info(
-            "PII analysis completed. Entity count: %d",
+            "PII detection completed. Entities: %d, Characters: %d",
             len(entities),
+            len(text),
         )
 
         return entities
 
     except Exception:
+        # Never log original text or detected values.
         logger.error("PII detection failed.")
         raise

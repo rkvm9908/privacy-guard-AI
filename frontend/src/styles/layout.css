@@ -702,3 +702,181 @@
     max-width: 150px;
   }
 }
+
+
+/* =========================================
+   BACKEND LIVE STATUS MONITOR
+========================================= */
+
+.backend-monitor {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 12px;
+  background: rgba(15, 23, 20, 0.65);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.backend-monitor-icon {
+  width: 9px;
+  height: 9px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+
+.backend-monitor-icon i,
+.privacy-card-status i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.backend-monitor-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.backend-monitor-copy small {
+  color: #84928b;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.backend-monitor-copy strong {
+  color: #dbe7df;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.backend-monitor-indicator {
+  margin-left: 4px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.1);
+  color: #94a3b8;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+}
+
+/* Online */
+
+.backend-monitor.is-online {
+  border-color: rgba(163, 230, 53, 0.2);
+  background: rgba(132, 204, 22, 0.055);
+}
+
+.backend-monitor.is-online .backend-monitor-icon {
+  background: #a3e635;
+  box-shadow: 0 0 10px rgba(163, 230, 53, 0.65);
+  animation: backendPulse 2s infinite;
+}
+
+.backend-monitor.is-online .backend-monitor-indicator {
+  background: rgba(163, 230, 53, 0.1);
+  color: #c8f36a;
+}
+
+/* Checking */
+
+.backend-monitor.is-checking .backend-monitor-icon {
+  background: #eab308;
+  animation: backendPulse 1s infinite;
+}
+
+.backend-monitor.is-checking .backend-monitor-indicator {
+  color: #eab308;
+}
+
+/* Offline */
+
+.backend-monitor.is-offline {
+  border-color: rgba(248, 113, 113, 0.2);
+  background: rgba(239, 68, 68, 0.055);
+}
+
+.backend-monitor.is-offline .backend-monitor-icon {
+  background: #f87171;
+}
+
+.backend-monitor.is-offline .backend-monitor-indicator {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+}
+
+/* Sidebar service status */
+
+.privacy-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.privacy-card-status.is-online {
+  color: #a3e635;
+}
+
+.privacy-card-status.is-checking {
+  color: #eab308;
+}
+
+.privacy-card-status.is-offline {
+  color: #f87171;
+}
+
+@keyframes backendPulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.3);
+  }
+
+  50% {
+    opacity: 0.7;
+    box-shadow: 0 0 0 5px rgba(163, 230, 53, 0);
+  }
+}
+
+@media (max-width: 600px) {
+  .backend-monitor {
+    gap: 7px;
+    min-height: 38px;
+    padding: 5px 8px;
+  }
+
+  .backend-monitor-copy small {
+    font-size: 7px;
+  }
+
+  .backend-monitor-copy strong {
+    font-size: 9px;
+  }
+
+  .backend-monitor-indicator {
+    font-size: 7px;
+    padding: 3px 4px;
+  }
+}
+
+@media (max-width: 380px) {
+  .backend-monitor {
+    gap: 5px;
+    padding: 5px 6px;
+  }
+
+  .backend-monitor-indicator {
+    display: none;
+  }
+}

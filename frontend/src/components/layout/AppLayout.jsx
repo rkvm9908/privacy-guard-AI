@@ -1,7 +1,12 @@
+
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import LogoutButton from '../common/LogoutButton'
 import { useAuth } from '../../context/useAuth'
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+).replace(/\/+$/, '')
 
 const navigation = [
   {
@@ -59,25 +64,98 @@ function Icon({ name, size = 19 }) {
 function Brand() {
   return (
     <div className="sidebar-brand" aria-label="PrivacyGuard AI">
-      <span className="brand-symbol"><Icon name="shield" size={22} /></span>
-      <span className="brand-name">privacy<span>guard</span><sup>AI</sup></span>
+      <span className="brand-symbol">
+        <Icon name="shield" size={22} />
+      </span>
+      <span className="brand-name">
+        privacy<span>guard</span><sup>AI</sup>
+      </span>
     </div>
   )
 }
 
+function getBackendStatusLabel(status) {
+  if (status === 'online') return 'Backend Online'
+  if (status === 'offline') return 'Backend Offline'
+  return 'Connecting...'
+}
+
 export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [backendStatus, setBackendStatus] = useState('checking')
+
   const location = useLocation()
   const { user } = useAuth()
+
   const current = pageMeta[location.pathname] || {
     title: 'Workspace',
     section: 'PrivacyGuard',
   }
+
   const email = user?.email || 'Signed-in account'
   const initial = email.charAt(0).toUpperCase()
 
   const closeMenu = () => setMenuOpen(false)
 
+  // Backend health monitoring
+  useEffect(() => {
+    let active = true
+    let controller
+    let timeout
+
+    const checkBackend = async () => {
+      controller?.abort()
+      window.clearTimeout(timeout)
+
+      const currentController = new AbortController()
+      controller = currentController
+
+      timeout = window.setTimeout(() => {
+        currentController.abort()
+      }, 30000)
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/health`, {
+          method: 'GET',
+          cache: 'no-store',
+          signal: currentController.signal,
+        })
+
+        if (!response.ok) {
+          throw new Error('Backend health check failed')
+        }
+
+        const data = await response.json()
+
+        if (data.status !== 'ok') {
+          throw new Error('Backend is not healthy')
+        }
+
+        if (active) {
+          setBackendStatus('online')
+        }
+      } catch {
+        if (active) {
+          setBackendStatus('offline')
+        }
+      } finally {
+        window.clearTimeout(timeout)
+      }
+    }
+
+    checkBackend()
+
+    const interval = window.setInterval(checkBackend, 60000)
+
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      window.clearTimeout(timeout)
+      controller?.abort()
+    }
+  }, [])
+
+  // Mobile navigation keyboard handling
   useEffect(() => {
     if (!menuOpen) return undefined
 
@@ -105,9 +183,13 @@ export default function AppLayout() {
         />
       )}
 
-      <aside className={`app-sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
+      <aside
+        className={`app-sidebar ${menuOpen ? 'is-open' : ''}`}
+        aria-label="Main navigation"
+      >
         <div className="sidebar-top">
           <Brand />
+
           <button
             className="mobile-sidebar-close"
             type="button"
@@ -118,12 +200,21 @@ export default function AppLayout() {
           </button>
         </div>
 
-        <Link to="/dashboard" className="workspace-switcher" onClick={closeMenu} aria-label="Go to dashboard">
-          <span className="workspace-avatar"><Icon name="shield" size={16} /></span>
+        <Link
+          to="/dashboard"
+          className="workspace-switcher"
+          onClick={closeMenu}
+          aria-label="Go to dashboard"
+        >
+          <span className="workspace-avatar">
+            <Icon name="shield" size={16} />
+          </span>
+
           <span className="workspace-switcher-copy">
             <small>WORKSPACE</small>
             <strong>Personal space</strong>
           </span>
+
           <span className="workspace-chevron">⌄</span>
         </Link>
 
@@ -131,17 +222,29 @@ export default function AppLayout() {
           {navigation.map((group) => (
             <div className="nav-group" key={group.label}>
               <p className="nav-group-label">{group.label}</p>
+
               {group.items.map((item) => (
                 <NavLink
                   key={item.path}
                   to={item.path}
                   end
                   onClick={closeMenu}
-                  className={({ isActive }) => `sidebar-link ${isActive ? 'is-active' : ''}`}
+                  className={({ isActive }) =>
+                    `sidebar-link ${isActive ? 'is-active' : ''}`
+                  }
                 >
-                  <span className="sidebar-link-icon"><Icon name={item.icon} /></span>
-                  <span className="sidebar-link-label">{item.name}</span>
-                  {item.tag && <span className="sidebar-link-tag">{item.tag}</span>}
+                  <span className="sidebar-link-icon">
+                    <Icon name={item.icon} />
+                  </span>
+
+                  <span className="sidebar-link-label">
+                    {item.name}
+                  </span>
+
+                  {item.tag && (
+                    <span className="sidebar-link-tag">{item.tag}</span>
+                  )}
+
                   <span className="sidebar-link-indicator" />
                 </NavLink>
               ))}
@@ -152,26 +255,51 @@ export default function AppLayout() {
         <div className="sidebar-spacer" />
 
         <div className="sidebar-footer-group">
-        <div className="sidebar-privacy-card">
-          <div className="privacy-card-orb"><Icon name="shield" size={20} /></div>
-          <span className="privacy-card-kicker">PRIVACY, FIRST</span>
-          <strong>Your data deserves<br />a safer space.</strong>
-          <p>Detection and redaction controls are being connected to the backend.</p>
-          <span className="privacy-card-status"><i /> Integration in progress</span>
-        </div>
+          <div className="sidebar-privacy-card">
+            <div className="privacy-card-orb">
+              <Icon name="shield" size={20} />
+            </div>
 
-        <div className="sidebar-account">
-          <Link to="/settings" className="account-profile-link" onClick={closeMenu} aria-label="Open account settings">
-            <span className="account-avatar">{initial}</span>
-            <span className="account-details">
-              <strong title={email}>{email}</strong>
-              <span>Personal account · Settings</span>
+            <span className="privacy-card-kicker">PRIVACY, FIRST</span>
+
+            <strong>
+              Your data deserves<br />
+              a safer space.
+            </strong>
+
+            <p>
+              Real-time monitoring of your PrivacyGuard AI backend service.
+            </p>
+
+            <span className={`privacy-card-status is-${backendStatus}`}>
+              <i />
+              {backendStatus === 'online' && 'All systems operational'}
+              {backendStatus === 'checking' && 'Checking system health'}
+              {backendStatus === 'offline' && 'Service unavailable'}
             </span>
-          </Link>
-          <LogoutButton />
-        </div>
+          </div>
 
-        <div className="sidebar-version">PRIVACYGUARD AI <span>·</span> V1.0</div>
+          <div className="sidebar-account">
+            <Link
+              to="/settings"
+              className="account-profile-link"
+              onClick={closeMenu}
+              aria-label="Open account settings"
+            >
+              <span className="account-avatar">{initial}</span>
+
+              <span className="account-details">
+                <strong title={email}>{email}</strong>
+                <span>Personal account · Settings</span>
+              </span>
+            </Link>
+
+            <LogoutButton />
+          </div>
+
+          <div className="sidebar-version">
+            PRIVACYGUARD AI <span>·</span> V1.0
+          </div>
         </div>
       </aside>
 
@@ -187,6 +315,7 @@ export default function AppLayout() {
             >
               <Icon name="menu" size={21} />
             </button>
+
             <div className="topbar-breadcrumb">
               <span>{current.section}</span>
               <b>/</b>
@@ -195,9 +324,38 @@ export default function AppLayout() {
           </div>
 
           <div className="topbar-trailing">
-            <span className="topbar-environment"><i /> Workspace active</span>
+            <div
+              className={`backend-monitor is-${backendStatus}`}
+              title={`Backend service: ${getBackendStatusLabel(backendStatus)}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className="backend-monitor-icon">
+                <i />
+              </span>
+
+              <span className="backend-monitor-copy">
+                <small>SYSTEM STATUS</small>
+                <strong>{getBackendStatusLabel(backendStatus)}</strong>
+              </span>
+
+              <span className="backend-monitor-indicator">
+                {backendStatus === 'online' && 'LIVE'}
+                {backendStatus === 'checking' && 'WAIT'}
+                {backendStatus === 'offline' && 'DOWN'}
+              </span>
+            </div>
+
             <span className="topbar-divider" />
-            <Link to="/settings" className="topbar-user" title="Open account settings" aria-label="Open account settings">{initial}</Link>
+
+            <Link
+              to="/settings"
+              className="topbar-user"
+              title="Open account settings"
+              aria-label="Open account settings"
+            >
+              {initial}
+            </Link>
           </div>
         </header>
 
