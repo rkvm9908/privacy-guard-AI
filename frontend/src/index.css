@@ -1795,3 +1795,122 @@ button:disabled { cursor:not-allowed; opacity:.48; }
 @media (prefers-reduced-motion:reduce) {
   .dashboard-metric-card.is-loading .metric-value { animation:none; }
 }
+
+
+/* Unified dark surfaces: remove remaining white cards and form controls */
+:root {
+  color-scheme: dark;
+  --pg-surface: #17231c;
+  --pg-surface-raised: #1c2a21;
+  --pg-surface-soft: #223329;
+  --pg-border: #34483a;
+  --pg-text: #e5eee4;
+  --pg-muted: #a5b5a8;
+  --pg-accent: #c8f36a;
+}
+body,.app-shell,.app-main,.main-content,.page-stack {
+  color:var(--pg-text);
+}
+.content-card,.chat-panel,.chat-intro,.chat-notice,.chat-composer,
+.history-api-toolbar,.history-api-list,.history-api-detail,
+.history-api-search,.settings-profile-card,.settings-card,
+.settings-feature-card,.settings-section,.settings-notice,
+.dashboard-metric-card,.dashboard-category-breakdown,
+.dashboard-activity-panel,.dashboard-pipeline-panel,
+.dashboard-bottom-banner,.dashboard-welcome,.dashboard-hero-card,
+.dashboard-empty-state,.dashboard-data-footnote,
+.pipeline-panel-note,.settings-feature-row {
+  color:var(--pg-text);
+  background-color:var(--pg-surface);
+  border-color:var(--pg-border);
+}
+.chat-panel,.chat-intro,.chat-composer,.chat-notice,
+.history-api-toolbar,.history-api-list,.history-api-detail,
+.settings-profile-card,.settings-card,.settings-feature-card,
+.dashboard-metric-card,.dashboard-category-breakdown,
+.dashboard-activity-panel,.dashboard-pipeline-panel {
+  box-shadow:0 12px 34px rgba(0,0,0,.16);
+}
+.chat-intro p,.chat-notice p,.implementation-note,
+.history-api-heading p,.history-api-item-copy small,
+.history-api-detail-heading p,.history-api-message time,
+.settings-row-copy p,.settings-profile-copy p,
+.settings-section-heading p,.dashboard-section-heading p,
+.dashboard-panel-heading p,.metric-note,.metric-label,
+.dashboard-data-footnote,.dashboard-category-empty,
+.dashboard-activity-copy span,.dashboard-activity-counts span,
+.pipeline-step-copy p,.pipeline-panel-note p {
+  color:var(--pg-muted);
+}
+.chat-topline,.dashboard-panel-heading,.dashboard-category-heading,
+.history-api-detail-heading,.settings-section-heading {
+  color:var(--pg-text);
+  border-color:var(--pg-border);
+}
+.chat-symbol,.suggestion-grid button,.chat-new-button,
+.history-api-item-icon,.history-api-pagination button,
+.settings-feature-icon,.settings-section-symbol,
+.dashboard-activity-marker,.metric-icon,.pipeline-step-icon {
+  color:#d4eba9;
+  background:#26392d;
+  border-color:#405641;
+}
+.suggestion-grid button:hover,.chat-new-button:hover,
+.history-api-pagination button:not(:disabled):hover {
+  background:#304634;
+  border-color:#64834f;
+}
+.chat-message { background:#1d2b23; color:var(--pg-text); border-color:var(--pg-border); }
+.chat-message-user { background:#26392b; border-color:#476044; }
+.chat-message-assistant { background:#1a2921; border-color:#35483a; }
+.chat-composer textarea,.history-api-search input,
+input,textarea,select {
+  color:var(--pg-text);
+  background:#111c16;
+  border-color:#3b5041;
+  color-scheme:dark;
+}
+.chat-composer textarea::placeholder,.history-api-search input::placeholder,
+input::placeholder,textarea::placeholder {
+  color:#87988b;
+}
+.chat-composer textarea:focus,.history-api-search:focus-within,
+input:focus,textarea:focus,select:focus {
+  border-color:#91b86a;
+  outline-color:#91b86a;
+  box-shadow:0 0 0 3px rgba(200,243,106,.09);
+}
+.history-api-item { border-color:#304036; }
+.history-api-item.selected,.history-api-item:hover { background:#223329; }
+.history-api-message { color:var(--pg-text); background:#202e25; border-color:#35483a; }
+.history-api-message.user { background:#26392b; }
+.history-api-message.assistant { background:#1a2921; }
+.history-api-pagination { border-color:var(--pg-border); color:var(--pg-muted); }
+.history-api-delete { color:#ffb4aa; background:#34231f; border-color:#70463d; }
+.history-api-delete:hover { background:#472c26; border-color:#a65e50; }
+.history-api-error,.chat-error,.history-api-detail-error {
+  color:#ffd0c8;
+  background:#35231f;
+  border-color:#75483f;
+}
+.settings-profile-avatar { color:#d8efb5; background:#2b3d2e; }
+.settings-feature-row { border-color:#34483a; }
+.settings-status { color:#d2e9a9; background:#2b3d2c; border-color:#465d40; }
+.dashboard-metric-card { background:linear-gradient(155deg,#1d2b22,#17231c); }
+.metric-value,.dashboard-category-heading strong,
+.dashboard-activity-copy strong,.pipeline-step-copy strong,
+.settings-row-copy h3,.settings-profile-copy h2,
+.history-api-detail-heading h2 { color:#e8f1e6; }
+.dashboard-category-chip { color:#e3f0dd; background:#2a3d30; border-color:#486047; }
+.dashboard-category-chip b { color:#d8f49e; }
+.dashboard-activity-item { border-color:#34483a; }
+.dashboard-activity-item:hover { background:#24362a; }
+.dashboard-pipeline-step { border-color:#34483a; }
+.pipeline-step-number,.metric-index,.eyebrow { color:#a9bf94; }
+button, [role="button"] { color:inherit; }
+button:disabled { opacity:.55; }
+a { color:inherit; }
+::selection { color:#172316; background:#c8f36a; }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; }
+}
