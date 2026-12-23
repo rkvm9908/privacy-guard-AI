@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import MessageContent from '../components/MessageContent'
 import {
@@ -128,7 +128,7 @@ export default function History() {
     if (!loading && requestedConversationId && !selectedConversation && conversations.some((item) => item.id === requestedConversationId)) {
       handleOpenConversation(requestedConversationId)
     }
-  }, [loading, requestedConversationId, conversations, selectedConversation])
+  }, [loading, requestedConversationId, conversations, selectedConversation, handleOpenConversation])
 
   const pageCount = Math.ceil(total / PAGE_SIZE)
   const firstItem = total === 0 ? 0 : page * PAGE_SIZE + 1
@@ -189,7 +189,7 @@ export default function History() {
     }
   }, [search, page, refreshKey])
 
-  async function handleOpenConversation(conversationId) {
+  const handleOpenConversation = useCallback(async (conversationId) => {
     const requestId = detailRequestRef.current + 1
     detailRequestRef.current = requestId
 
@@ -212,7 +212,7 @@ export default function History() {
         setDetailLoading(false)
       }
     }
-  }
+  }, [])
 
   function handleCloseConversation() {
     detailRequestRef.current += 1
