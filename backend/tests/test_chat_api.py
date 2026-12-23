@@ -84,3 +84,46 @@ def test_ai_response_is_redacted_before_return():
 
     assert "support@example.com" not in response
     assert "[EMAIL_ADDRESS_1]" in response
+
+
+def test_chat_logs_safe_diagnostics_when_detection_fails(monkeypatch, caplog):
+    import logging
+
+    monkeypatch.setattr(
+        chat,
+        "get_user_settings",
+        lambda _user_id: {"save_chat_history": False},
+    )
+
+    def fail_detection(_text):
+        raise RuntimeError("SYNTHETIC_PRIVATE_VALUE")
+
+    def unexpected_generation(_contents):
+        raise AssertionError("Gemini must not be called")
+
+    monkeypatch.setattr(chat, "detect_pii", fail_detection)
+    monkeypatch.setattr(chat, "generate_response", unexpected_generation)
+
+    with caplog.at_level(logging.ERROR):
+        response = make_client().post(
+            "/api/v1/chat",
+            json={"message": "Synthetic test message"},
+        )
+
+    assert response.status_code == 503
+
+    # Every request should have a correlation ID.
+    request_id = response.headers.get("X-Request-ID")
+    assert request_id is not None
+    assert len(request_id) == 36
+
+    # Logs should identify the failed stage.
+    assert "stage=pii_detection" in caplog.text
+    assert "error_type=RuntimeError" in caplog.text
+
+    # Exception messages and private content must not be logged.
+    assert "SYNTHETIC_PRIVATE_VALUE" not in caplog.text
+    assert "Synthetic test message" not in caplog.text
+
+    # The private exception must not reach the client.
+    assert "SYNTHETIC_PRIVATE_VALUE" not in response.text
