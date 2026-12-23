@@ -6,12 +6,6 @@ from app.core.config import settings
 
 
 async def verify_supabase_token(access_token: str) -> dict:
-    """
-    Verify a Supabase access token using Supabase Auth.
-
-    Never log or store the access token.
-    """
-
     if (
         not settings.SUPABASE_URL
         or not settings.SUPABASE_PUBLISHABLE_KEY
@@ -22,8 +16,7 @@ async def verify_supabase_token(access_token: str) -> dict:
         )
 
     url = (
-        f"{settings.SUPABASE_URL.rstrip('/')}"
-        "/auth/v1/user"
+        f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/user"
     )
 
     headers = {
@@ -33,10 +26,7 @@ async def verify_supabase_token(access_token: str) -> dict:
 
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.get(
-                url,
-                headers=headers,
-            )
+            response = await client.get(url, headers=headers)
 
         if response.status_code in (401, 403):
             raise HTTPException(

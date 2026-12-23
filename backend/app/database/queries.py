@@ -1,0 +1,354 @@
+from typing import Any
+
+from app.database.supabase import get_supabase_client
+
+
+class DatabaseOperationError(Exception):
+    """Raised when a database operation fails."""
+
+
+def _execute(query: Any) -> Any:
+    """
+    Execute a Supabase query without logging query data,
+    user content, tokens or personal information.
+    """
+    try:
+        return query.execute()
+    except Exception:
+        raise DatabaseOperationError(
+            "Database operation failed."
+        ) from None
+
+
+def _first_row(response: Any) -> dict | None:
+    data = response.data
+
+    if isinstance(data, list):
+        return data[0] if data else None
+
+    if isinstance(data, dict):
+        return data
+
+    return None
+
+
+# --------------------------------------------------
+# PROFILE
+# --------------------------------------------------
+
+def get_profile(user_id: str) -> dict | None:
+    response = _execute(
+        get_supabase_client()
+        .table("profiles")
+        .select("id,email,display_name,created_at,updated_at")
+        .eq("id", user_id)
+        .maybe_single()
+    )
+
+    return response.data
+
+
+# --------------------------------------------------
+# USER SETTINGS
+# --------------------------------------------------
+
+def get_user_settings(user_id: str) -> dict:
+    client = get_supabase_client()
+
+    response = _execute(
+        client.table("user_settings")
+        .upsert(
+            {"user_id": user_id},
+            on_conflict="user_id",
+        )
+        .select(
+            "user_id,save_chat_history,show_privacy_reports,"
+            "created_at,updated_at"
+        )
+        .single()
+    )
+
+    return response.data
+
+
+def update_user_settings(
+    user_id: str,
+    updates: dict,
+) -> dict:
+    allowed_fields = {
+        "save_chat_history",
+        "show_privacy_reports",
+    }
+
+    if not updates:
+        raise ValueError("At least one setting is required.")
+
+    if not set(updates).issubset(allowed_fields):
+        raise ValueError("Unsupported settings field.")
+
+    if any(type(value) is not bool for value in updates.values()):
+        raise ValueError("Settings values must be boolean.")
+
+    client = get_supabase_client()
+
+    response = _execute(
+        client.table("user_settings")
+        .upsert(
+            {
+                "user_id": user_id,
+                **updates,
+            },
+            on_conflict="user_id",
+        )
+        .select(
+            "user_id,save_chat_history,show_privacy_reports,"
+            "created_at,updated_at"
+        )
+        .single()
+    )
+
+    return response.data
+
+
+# --------------------------------------------------
+# CONVERSATIONS
+# --------------------------------------------------
+
+def create_conversation(
+    user_id: str,
+    title: str = "New conversation",
+) -> dict:
+    client = get_supabase_client()
+
+    response = _execute(
+        client.table("conversations")
+        .insert({
+            "user_id": user_id,
+            "title": title[:150],
+        })
+        .select("id,user_id,title,created_at,updated_at")
+        .single()
+    )
+
+    return response.data
+
+
+def list_conversations(
+    user_id: str,
+    limit: int = 20,
+    offset: int = 0,
+    search: str | None = None,
+) -> dict:
+    if not 1 <= limit <= 100:
+        raise ValueError("Limit must be between 1 and 100.")
+
+    if offset < 0:
+        raise ValueError("Offset cannot be negative.")
+
+    client = get_supabase_client()
+
+    query = (
+        client.table("conversations")
+        .select(
+            "id,title,created_at,updated_at",
+            count="exact",
+        )
+        .eq("user_id", user_id)
+        .order("updated_at", desc=True)
+        .range(offset, offset + limit - 1)
+    )
+
+    if search and search.strip():
+        safe_search = search.strip()[:100]
+        query = query.ilike("title", f"%{safe_search}%")
+
+    response = _execute(query)
+
+    return {
+        "conversations": response.data or [],
+        "total": response.count or 0,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+def get_conversation(
+    user_id: str,
+    conversation_id: str,
+) -> dict | None:
+    response = _execute(
+        get_supabase_client()
+        .table("conversations")
+        .select("id,user_id,title,created_at,updated_at")
+        .eq("id", conversation_id)
+        .eq("user_id", user_id)
+        .maybe_single()
+    )
+
+    return response.data
+
+
+def update_conversation_title(
+    user_id: str,
+    conversation_id: str,
+    title: str,
+) -> dict | None:
+    response = _execute(
+        get_supabase_client()
+        .table("conversations")
+        .update({"title": title[:150]})
+        .eq("id", conversation_id)
+        .eq("user_id", user_id)
+        .select("id,title,updated_at")
+    )
+
+    return _first_row(response)
+
+
+def delete_conversation(
+    user_id: str,
+    conversation_id: str,
+) -> bool:
+    response = _execute(
+        get_supabase_client()
+        .table("conversations")
+        .delete()
+        .eq("id", conversation_id)
+        .eq("user_id", user_id)
+        .select("id")
+    )
+
+    return bool(response.data)
+
+
+# --------------------------------------------------
+# MESSAGES
+# --------------------------------------------------
+
+def create_message(
+    user_id: str,
+    conversation_id: str,
+    role: str,
+    content: str,
+) -> dict:
+    if role not in {"user", "assistant"}:
+        raise ValueError("Invalid message role.")
+
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Message content cannot be empty.")
+
+    response = _execute(
+        get_supabase_client()
+        .table("messages")
+        .insert({
+            "user_id": user_id,
+            "conversation_id": conversation_id,
+            "role": role,
+            "content": content,
+        })
+        .select(
+            "id,conversation_id,user_id,role,content,created_at"
+        )
+        .single()
+    )
+
+    return response.data
+
+
+def list_messages(
+    user_id: str,
+    conversation_id: str,
+) -> list[dict]:
+    response = _execute(
+        get_supabase_client()
+        .table("messages")
+        .select(
+            "id,conversation_id,role,content,created_at"
+        )
+        .eq("user_id", user_id)
+        .eq("conversation_id", conversation_id)
+        .order("created_at", desc=False)
+    )
+
+    return response.data or []
+
+
+# --------------------------------------------------
+# PRIVACY REPORTS
+# --------------------------------------------------
+
+def create_privacy_report(
+    user_id: str,
+    message_id: str,
+    detected_entities: list[dict],
+    total_detected: int,
+    total_redacted: int,
+    privacy_check_passed: bool,
+) -> dict:
+    """
+    Persist only minimal privacy metadata.
+
+    Original detected values and original prompts must
+    never be included in detected_entities.
+    """
+
+    safe_entities = []
+
+    for entity in detected_entities:
+        safe_entities.append({
+            "entity_type": str(entity["entity_type"]),
+            "placeholder": str(entity["placeholder"]),
+            "score": float(entity["score"]),
+        })
+
+    if total_detected < 0 or total_redacted < 0:
+        raise ValueError("Privacy counts cannot be negative.")
+
+    if total_redacted > total_detected:
+        raise ValueError("Invalid privacy report counts.")
+
+    if type(privacy_check_passed) is not bool:
+        raise ValueError("Invalid privacy check status.")
+
+    response = _execute(
+        get_supabase_client()
+        .table("privacy_reports")
+        .insert({
+            "user_id": user_id,
+            "message_id": message_id,
+            "detected_entities": safe_entities,
+            "total_detected": total_detected,
+            "total_redacted": total_redacted,
+            "privacy_check_passed": privacy_check_passed,
+        })
+        .select(
+            "id,message_id,detected_entities,total_detected,"
+            "total_redacted,privacy_check_passed,created_at"
+        )
+        .single()
+    )
+
+    return response.data
+
+
+def list_privacy_reports(
+    user_id: str,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict]:
+    if not 1 <= limit <= 100 or offset < 0:
+        raise ValueError("Invalid pagination values.")
+
+    response = _execute(
+        get_supabase_client()
+        .table("privacy_reports")
+        .select(
+            "id,message_id,detected_entities,total_detected,"
+            "total_redacted,privacy_check_passed,created_at"
+        )
+        .eq("user_id", user_id)
+        .order("created_at", desc=True)
+        .range(offset, offset + limit - 1)
+    )
+
+    return response.data or []
