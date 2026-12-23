@@ -2,6 +2,7 @@ import pytest
 
 from app.services.pii_redactor import (
     RedactionError,
+    merge_overlaps,
     redact_pii,
 )
 
@@ -49,7 +50,7 @@ def test_multiple_redactions():
     assert "[EMAIL_ADDRESS_2]" in result["sanitized_text"]
 
 
-def test_overlapping_entities_fail():
+def test_overlapping_entities_fail_without_merge():
     text = "testuser@example.com"
 
     entities = [
@@ -69,6 +70,101 @@ def test_overlapping_entities_fail():
 
     with pytest.raises(RedactionError):
         redact_pii(text, entities)
+
+
+def test_overlapping_entities_merge_to_full_union():
+    merged = merge_overlaps([
+        {
+            "entity_type": "EMAIL_ADDRESS",
+            "start": 0,
+            "end": 20,
+            "score": 0.99,
+        },
+        {
+            "entity_type": "IN_PAN",
+            "start": 5,
+            "end": 15,
+            "score": 0.70,
+        },
+        {
+            "entity_type": "OTHER",
+            "start": 14,
+            "end": 24,
+            "score": 0.99,
+        },
+    ])
+
+    assert len(merged) == 1
+    assert merged[0]["start"] == 0
+    assert merged[0]["end"] == 24
+    assert merged[0]["entity_type"] == "IN_PAN"
+
+
+def test_merge_priority_order():
+    cases = [
+        ("IN_AADHAAR", "CREDIT_CARD", "IN_AADHAAR"),
+        ("CREDIT_CARD", "EMAIL_ADDRESS", "CREDIT_CARD"),
+        ("EMAIL_ADDRESS", "OTHER", "EMAIL_ADDRESS"),
+    ]
+
+    for first_type, second_type, expected_type in cases:
+        merged = merge_overlaps([
+            {
+                "entity_type": first_type,
+                "start": 0,
+                "end": 10,
+                "score": 0.60,
+            },
+            {
+                "entity_type": second_type,
+                "start": 5,
+                "end": 15,
+                "score": 0.99,
+            },
+        ])
+
+        assert len(merged) == 1
+        assert merged[0]["entity_type"] == expected_type
+        assert merged[0]["start"] == 0
+        assert merged[0]["end"] == 15
+
+
+def test_longer_span_wins_after_category_priority():
+    merged = merge_overlaps([
+        {
+            "entity_type": "OTHER",
+            "start": 0,
+            "end": 15,
+            "score": 0.60,
+        },
+        {
+            "entity_type": "OTHER",
+            "start": 5,
+            "end": 10,
+            "score": 0.99,
+        },
+    ])
+
+    assert merged[0]["score"] == 0.60
+
+
+def test_higher_score_wins_after_priority_and_length():
+    merged = merge_overlaps([
+        {
+            "entity_type": "OTHER",
+            "start": 0,
+            "end": 10,
+            "score": 0.60,
+        },
+        {
+            "entity_type": "OTHER",
+            "start": 5,
+            "end": 15,
+            "score": 0.90,
+        },
+    ])
+
+    assert merged[0]["score"] == 0.90
 
 
 def test_invalid_positions_fail():
