@@ -773,11 +773,12 @@
   }
 }
 
+
 /* RESPONSIVE */
 
 @media (max-width: 1050px) {
   .dashboard-hero {
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 0.8fr);
+    grid-template-columns: minmax(0, 1fr) minmax(240px, .8fr);
   }
 
   .dashboard-hero-content {
@@ -795,27 +796,58 @@
 
 @media (max-width: 780px) {
   .dashboard-page {
-    gap: 23px;
+    gap: 22px;
   }
 
   .dashboard-hero {
     grid-template-columns: 1fr;
+    min-height: auto;
   }
 
   .dashboard-hero-content {
-    padding: 32px 27px 8px;
+    padding: 30px 25px 5px;
   }
 
   .dashboard-hero-art {
-    min-height: 290px;
+    min-height: 270px;
   }
 
   .dashboard-action-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
+  .dashboard-action,
   .dashboard-action:last-child {
-    grid-column: 1 / -1;
+    grid-column: auto;
+    min-width: 0;
+    min-height: 185px;
+    padding: 16px;
+  }
+
+  .dashboard-action-copy {
+    margin-top: 14px;
+  }
+
+  .dashboard-action-copy h3 {
+    font-size: .94rem;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-action-copy p {
+    font-size: .74rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-action-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .dashboard-action-link {
+    padding-top: 13px;
+    font-size: .73rem;
   }
 
   .dashboard-workflow-grid {
@@ -828,7 +860,7 @@
 
   .dashboard-workflow-step {
     display: grid;
-    grid-template-columns: 42px 1fr auto;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 12px;
   }
@@ -838,7 +870,8 @@
   }
 
   .dashboard-workflow-icon {
-    grid-row: span 2;
+    grid-column: 1;
+    grid-row: 1 / 3;
   }
 
   .dashboard-workflow-number {
@@ -847,39 +880,63 @@
   }
 
   .dashboard-workflow-step h3 {
-    margin-top: 0;
     grid-column: 2;
     grid-row: 1;
+    margin-top: 0;
   }
 
   .dashboard-workflow-step p {
-    margin-top: 4px;
     grid-column: 2 / 4;
     grid-row: 2;
+    margin-top: 4px;
   }
 }
 
 @media (max-width: 540px) {
+  .dashboard-page {
+    gap: 19px;
+  }
+
   .dashboard-hero {
-    border-radius: 18px;
+    border-radius: 17px;
   }
 
   .dashboard-hero-content {
-    padding: 27px 21px 5px;
+    padding: 25px 19px 0;
   }
 
   .dashboard-hero h1 {
-    font-size: 2.65rem;
+    margin-top: 14px;
+    font-size: clamp(2rem, 9vw, 2.6rem);
+    line-height: 1.1;
   }
 
   .dashboard-hero-description {
-    font-size: 0.88rem;
+    margin-top: 12px;
+    font-size: .82rem;
+    line-height: 1.65;
   }
 
   .dashboard-hero-actions {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 15px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .dashboard-primary-button {
+    min-height: 42px;
+    padding: 0 13px;
+    font-size: .78rem;
+  }
+
+  .dashboard-secondary-link {
+    font-size: .78rem;
+  }
+
+  .dashboard-hero-footnote {
+    margin-top: 17px;
+    font-size: .68rem;
   }
 
   .dashboard-hero-art {
@@ -887,8 +944,26 @@
   }
 
   .dashboard-art-card {
-    width: 75%;
-    padding: 18px;
+    width: min(260px, 76%);
+    padding: 16px;
+  }
+
+  .dashboard-art-heading {
+    margin-top: 16px;
+    font-size: 1.35rem;
+  }
+
+  .dashboard-art-lines {
+    margin-top: 14px;
+  }
+
+  .dashboard-art-divider {
+    margin: 15px 0 11px;
+  }
+
+  .dashboard-floating-tag {
+    padding: 8px 10px;
+    font-size: .62rem;
   }
 
   .dashboard-floating-tag-top {
@@ -899,54 +974,165 @@
     left: 1%;
   }
 
+  .dashboard-section,
+  .dashboard-workflow {
+    gap: 13px;
+  }
+
   .dashboard-section-heading,
   .dashboard-workflow-heading {
     align-items: flex-start;
+    gap: 9px;
   }
 
   .dashboard-section-heading h2,
   .dashboard-workflow-heading h2 {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
+  }
+
+  .dashboard-section-heading p,
+  .dashboard-workflow-heading p {
+    font-size: .76rem;
   }
 
   .dashboard-section-count {
     display: none;
   }
 
+  /* Compact cards without hiding any content */
   .dashboard-action-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
+  .dashboard-action,
   .dashboard-action:last-child {
-    grid-column: auto;
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    padding: 14px 15px;
+    border-radius: 14px;
   }
 
-  .dashboard-action {
-    min-height: 195px;
+  .dashboard-action-top {
+    gap: 10px;
+  }
+
+  .dashboard-action-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .dashboard-action-number {
+    font-size: .63rem;
+  }
+
+  .dashboard-action-copy {
+    margin-top: 10px;
+  }
+
+  .dashboard-action-copy h3 {
+    font-size: .88rem;
+    line-height: 1.4;
+  }
+
+  .dashboard-action-copy p {
+    max-width: none;
+    margin-top: 4px;
+    font-size: .72rem;
+    line-height: 1.5;
+  }
+
+  .dashboard-action-link {
+    padding-top: 10px;
+    font-size: .71rem;
   }
 
   .dashboard-workflow {
-    padding: 17px;
+    padding: 15px;
   }
 
   .dashboard-workflow-mark {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .dashboard-workflow-step {
+    padding: 13px;
+    column-gap: 9px;
+  }
+
+  .dashboard-workflow-step h3 {
+    font-size: .83rem;
+  }
+
+  .dashboard-workflow-step p {
+    font-size: .72rem;
+    line-height: 1.5;
+  }
+
+  .dashboard-workflow-note {
+    padding: 10px;
+  }
+
+  .dashboard-workflow-note p {
+    font-size: .70rem;
   }
 
   .dashboard-bottom-banner {
     align-items: flex-start;
     flex-wrap: wrap;
-    padding: 17px;
+    gap: 11px;
+    padding: 14px;
+  }
+
+  .dashboard-bottom-icon {
+    width: 38px;
+    height: 38px;
   }
 
   .dashboard-bottom-copy {
-    width: calc(100% - 65px);
+    width: calc(100% - 52px);
     flex: initial;
+  }
+
+  .dashboard-bottom-copy h2 {
+    font-size: .86rem;
+  }
+
+  .dashboard-bottom-copy p {
+    font-size: .71rem;
+    line-height: 1.5;
   }
 
   .dashboard-bottom-link {
     width: 100%;
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 360px) {
+  .dashboard-hero-content {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+
+  .dashboard-hero h1 {
+    font-size: 2rem;
+  }
+
+  .dashboard-action,
+  .dashboard-action:last-child {
+    padding: 12px;
+  }
+
+  .dashboard-action-copy h3 {
+    font-size: .84rem;
+  }
+
+  .dashboard-action-copy p {
+    font-size: .69rem;
   }
 }
 
