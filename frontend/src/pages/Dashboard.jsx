@@ -13,6 +13,38 @@ const pipeline = [
   { number: '03', icon: '↗', title: 'AI processing', description: 'Process only the sanitized message.' },
 ]
 
+function PrivacyOrbit() {
+  return (
+    <div className="dashboard-privacy-visual" aria-label="Privacy protection concept illustration">
+      <div className="privacy-visual-grid" />
+      <div className="privacy-orbit orbit-outer" />
+      <div className="privacy-orbit orbit-middle" />
+      <div className="privacy-orbit orbit-inner" />
+      <span className="privacy-orbit-node node-top" />
+      <span className="privacy-orbit-node node-right" />
+      <span className="privacy-orbit-node node-bottom" />
+      <span className="privacy-orbit-node node-left" />
+      <div className="privacy-core">
+        <svg viewBox="0 0 100 112" fill="none" aria-hidden="true">
+          <path d="M50 5 88 20v27c0 25-16 44-38 57C28 91 12 72 12 47V20L50 5Z" stroke="currentColor" strokeWidth="2.2" />
+          <path d="m32 54 12 12 25-27" stroke="#C8F36A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
+      <div className="privacy-float-card detection-card">
+        <span className="privacy-float-icon">◎</span>
+        <span><strong>Detection layer</strong><small>Inspect supported data</small></span>
+        <i />
+      </div>
+      <div className="privacy-float-card redaction-card">
+        <span className="privacy-float-icon">✳</span>
+        <span><strong>Redaction layer</strong><small>Replace sensitive values</small></span>
+        <i />
+      </div>
+      <span className="privacy-visual-caption">PRIVATE BY DESIGN · PG / 01</span>
+    </div>
+  )
+}
+
 export default function Dashboard() {
   return (
     <div className="page-stack dashboard-page dashboard-clean">
@@ -23,6 +55,20 @@ export default function Dashboard() {
           <p>A clear overview of your workspace and privacy activity.</p>
         </div>
         <Link to="/chat" className="primary-button dashboard-new-chat"><span>＋</span> New conversation <span className="button-arrow">↗</span></Link>
+      </section>
+
+      <section className="dashboard-hero-card">
+        <div className="dashboard-hero-copy">
+          <span className="hero-kicker"><i>✳</i> THE PRIVATE WAY TO THINK OUT LOUD</span>
+          <h2>Ideas deserve<br /><span>a safer space.</span></h2>
+          <p>PrivacyGuard is designed to identify supported sensitive information and redact detected values before an AI request is processed.</p>
+          <div className="dashboard-hero-actions">
+            <Link to="/chat" className="hero-primary-link">Start a conversation <span>↗</span></Link>
+            <Link to="/settings" className="hero-secondary-link">Explore privacy settings <span>→</span></Link>
+          </div>
+        </div>
+        <PrivacyOrbit />
+        <div className="dashboard-hero-footer"><span>THOUGHTFUL AI, BUILT AROUND PRIVACY</span><span>DETECT / REDACT / PROCESS</span></div>
       </section>
 
       <section className="dashboard-metrics-section">
