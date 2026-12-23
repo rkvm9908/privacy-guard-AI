@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 
 function GoogleMark() {
@@ -15,12 +15,34 @@ function GoogleMark() {
 
 function BrandMark() {
   return (
-    <span className="google-login-brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 32 36" fill="none">
-        <path d="M16 2.5 28 7.2v8.3c0 8-4.9 13.8-12 17.2C8.9 29.3 4 23.5 4 15.5V7.2L16 2.5Z" stroke="currentColor" strokeWidth="1.7" />
-        <path d="m10.5 17.5 3.7 3.7 7.5-8" stroke="#C8F36A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <span className="login-brand-emblem" aria-hidden="true">
+      <svg viewBox="0 0 36 40" fill="none">
+        <path d="M18 2.5 32 8v9.2c0 9.1-5.7 15.6-14 20.1C9.7 32.8 4 26.3 4 17.2V8l14-5.5Z" stroke="currentColor" strokeWidth="1.8" />
+        <path d="m11.5 19 4.3 4.2 8.8-9.2" stroke="#C8F36A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </span>
+  )
+}
+
+function PrivacyArtwork() {
+  return (
+    <div className="login-artwork" aria-hidden="true">
+      <div className="login-art-grid" />
+      <div className="login-art-orbit art-orbit-one" />
+      <div className="login-art-orbit art-orbit-two" />
+      <div className="login-art-orbit art-orbit-three" />
+      <div className="login-art-shield">
+        <svg viewBox="0 0 120 136" fill="none">
+          <path d="M60 5 108 24v34c0 31-20 54-48 69C32 112 12 89 12 58V24L60 5Z" stroke="currentColor" strokeWidth="2" />
+          <path d="m39 65 14 14 29-31" stroke="#C8F36A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
+      <div className="login-art-chip chip-detect"><span>◎</span><div><strong>PII detection</strong><small>Identify sensitive data</small></div><i /></div>
+      <div className="login-art-chip chip-redact"><span>✳</span><div><strong>Smart redaction</strong><small>Replace before AI processing</small></div><i /></div>
+      <span className="login-art-spark spark-a">✳</span>
+      <span className="login-art-spark spark-b">✧</span>
+      <div className="login-art-caption"><span>01 — PRIVATE BY DESIGN</span><span>DETECT · REDACT · PROTECT</span></div>
+    </div>
   )
 }
 
@@ -39,13 +61,10 @@ export default function Login() {
       ? requestedPath
       : '/dashboard'
 
-  if (isAuthenticated) {
-    return <Navigate to={destination} replace />
-  }
+  if (isAuthenticated) return <Navigate to={destination} replace />
 
   const handleGoogleLogin = async () => {
     if (oauthLoading) return
-
     setError('')
 
     if (!isConfigured) {
@@ -54,7 +73,6 @@ export default function Login() {
     }
 
     setOauthLoading(true)
-
     try {
       const { error: authError } = await signInWithGoogle(destination)
       if (authError) throw authError
@@ -65,71 +83,60 @@ export default function Login() {
   }
 
   return (
-    <main className="login-page google-only-login">
-      <div className="login-atmosphere" aria-hidden="true">
-        <span className="login-orbit login-orbit-one" />
-        <span className="login-orbit login-orbit-two" />
-        <span className="login-orbit login-orbit-three" />
-        <span className="login-glow login-glow-one" />
-        <span className="login-glow login-glow-two" />
-        <span className="login-particle particle-one" />
-        <span className="login-particle particle-two" />
-        <span className="login-particle particle-three" />
+    <main className="login-page login-experience">
+      <div className="login-experience-bg" aria-hidden="true">
+        <span className="login-bg-glow glow-left" />
+        <span className="login-bg-glow glow-right" />
+        <span className="login-bg-grain" />
       </div>
 
-      <section className="google-login-card">
-        <Link to="/login" className="google-login-brand" aria-label="PrivacyGuard AI">
-          <BrandMark />
-          <span>privacyguard<strong>AI</strong></span>
-        </Link>
-
-        <div className="google-login-visual" aria-hidden="true">
-          <div className="google-login-visual-ring ring-a" />
-          <div className="google-login-visual-ring ring-b" />
-          <div className="google-login-shield">
-            <svg viewBox="0 0 100 112" fill="none">
-              <path d="M50 5 88 20v27c0 25-16 44-38 57C28 91 12 72 12 47V20L50 5Z" stroke="currentColor" strokeWidth="2.3" />
-              <path d="m32 54 12 12 25-27" stroke="#C8F36A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+      <div className="login-experience-shell">
+        <section className="login-story-panel">
+          <div className="login-experience-brand">
+            <BrandMark />
+            <span>privacyguard<small>AI</small></span>
           </div>
-          <span className="visual-orbit-dot" />
-        </div>
+          <div className="login-story-copy">
+            <span className="login-story-kicker"><i /> YOUR PRIVATE AI WORKSPACE</span>
+            <h1>Keep your ideas.<br /><span>Protect your privacy.</span></h1>
+            <p>A calmer space to think, create and explore — with privacy-aware workflows at the heart of the experience.</p>
+          </div>
+          <PrivacyArtwork />
+          <div className="login-story-bottom"><span>BUILT AROUND YOUR BOUNDARIES</span><span>PRIVACYGUARD AI <b>© 2026</b></span></div>
+        </section>
 
-        <div className="google-login-heading">
-          <span className="login-eyebrow"><i /> PRIVATE BY DESIGN</span>
-          <h1>Think freely.<br /><span>Sign in securely.</span></h1>
-          <p>Your privacy-focused AI workspace, ready when you are.</p>
-        </div>
+        <section className="login-access-panel">
+          <div className="login-access-topline"><span>WELCOME BACK</span><span className="login-secure-label"><i /> SECURE ACCESS</span></div>
+          <div className="login-access-content">
+            <div className="login-access-icon"><BrandMark /></div>
+            <span className="login-access-eyebrow">YOUR WORKSPACE AWAITS</span>
+            <h2>Sign in to<br /><span>PrivacyGuard.</span></h2>
+            <p>Continue with your Google account to access your privacy workspace.</p>
 
-        {successMessage && <div className="auth-success" role="status">{successMessage}</div>}
-        {error && <div className="auth-error" role="alert">{error}</div>}
+            {successMessage && <div className="auth-success" role="status">{successMessage}</div>}
+            {error && <div className="auth-error" role="alert">{error}</div>}
 
-        <button
-          type="button"
-          className="google-login-button google-login-button-premium"
-          onClick={handleGoogleLogin}
-          disabled={oauthLoading}
-          aria-busy={oauthLoading}
-        >
-          {oauthLoading ? (
-            <span className="google-button-spinner" aria-hidden="true" />
-          ) : (
-            <GoogleMark />
-          )}
-          <span>{oauthLoading ? 'Connecting to Google…' : 'Continue with Google'}</span>
-          <span className="google-button-arrow" aria-hidden="true">↗</span>
-        </button>
+            <button
+              type="button"
+              className="google-login-button login-google-cta"
+              onClick={handleGoogleLogin}
+              disabled={oauthLoading}
+              aria-busy={oauthLoading}
+            >
+              {oauthLoading ? <span className="google-button-spinner" aria-hidden="true" /> : <GoogleMark />}
+              <span>{oauthLoading ? 'Connecting to Google…' : 'Continue with Google'}</span>
+              {!oauthLoading && <span className="login-cta-arrow" aria-hidden="true">↗</span>}
+            </button>
 
-        <div className="google-login-assurance">
-          <span className="assurance-shield">✓</span>
-          <span>Secure authentication powered by Supabase</span>
-        </div>
-
-        <p className="google-login-footnote">
-          Automated PII detection can miss sensitive information. Avoid entering real confidential data in this demo.
-        </p>
-        <div className="google-login-footer"><span>PRIVACYGUARD AI</span><span>BUILT AROUND PRIVACY</span></div>
-      </section>
+            <div className="login-access-divider"><span>ONE ACCOUNT. PRIVATE WORKSPACE.</span></div>
+            <div className="login-access-benefits">
+              <div><span>✓</span><p><strong>Simple sign-in</strong><small>No separate password to remember.</small></p></div>
+              <div><span>◇</span><p><strong>Secure authentication</strong><small>Identity handled by Google and Supabase.</small></p></div>
+            </div>
+          </div>
+          <div className="login-access-footer"><span>By continuing, you agree to use this workspace responsibly.</span><span>PRIVACY FIRST <b>·</b> ALWAYS</span></div>
+        </section>
+      </div>
     </main>
   )
 }
