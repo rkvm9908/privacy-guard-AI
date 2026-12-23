@@ -2,12 +2,14 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.core.dependencies import get_current_user
 from app.schemas.privacy import PrivacyAnalysisResponse
 from app.services.pii_detector import detect_pii
 from app.services.pii_redactor import (
     RedactionError,
+    merge_overlaps,
     redact_pii,
 )
 
@@ -32,11 +34,17 @@ async def analyze_privacy(
     current_user: dict = Depends(get_current_user),
 ):
     try:
-        detected_entities = detect_pii(request.text)
-
-        redaction_result = redact_pii(
+        detected_entities = await run_in_threadpool(
+            detect_pii,
             request.text,
-            detected_entities,
+        )
+
+        merged_entities = merge_overlaps(detected_entities)
+
+        redaction_result = await run_in_threadpool(
+            redact_pii,
+            request.text,
+            merged_entities,
         )
 
         sanitized_text = redaction_result["sanitized_text"]
@@ -48,9 +56,9 @@ async def analyze_privacy(
 
         return PrivacyAnalysisResponse(
             sanitized_text=sanitized_text,
-            detected_entities=detected_entities,
+            detected_entities=merged_entities,
             redactions=redaction_result["redactions"],
-            detection_count=len(detected_entities),
+            detection_count=len(merged_entities),
             redaction_count=redaction_result["redaction_count"],
             privacy_check_passed=True,
         )
