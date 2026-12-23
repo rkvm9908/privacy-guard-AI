@@ -73,7 +73,7 @@ export function AuthProvider({ children }) {
       redirectUrl.hash = ''
     }
 
-    return await supabase.auth.signInWithOAuth({
+    return supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: redirectUrl.toString(),
