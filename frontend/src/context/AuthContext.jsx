@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { AuthContext } from './auth-context'
 import { supabase } from '../services/supabase'
@@ -54,28 +53,35 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  const register = async (email, password) => {
+  const signInWithGoogle = async (redirectPath = '/dashboard') => {
     if (!supabase) {
-      throw new Error('Supabase configuration is missing.')
+      throw new Error('Supabase configuration is missing. Check your frontend environment variables.')
     }
 
-    return await supabase.auth.signUp({
-      email,
-      password,
+    const safePath =
+      typeof redirectPath === 'string' &&
+      redirectPath.startsWith('/') &&
+      !redirectPath.startsWith('//')
+        ? redirectPath
+        : '/dashboard'
+
+    const redirectUrl = new URL(safePath, window.location.origin)
+
+    if (redirectUrl.origin !== window.location.origin) {
+      redirectUrl.pathname = '/dashboard'
+      redirectUrl.search = ''
+      redirectUrl.hash = ''
+    }
+
+    return await supabase.auth.signInWithOAuth({
+      provider: 'google',
       options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
+        redirectTo: redirectUrl.toString(),
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'select_account',
+        },
       },
-    })
-  }
-
-  const login = async (email, password) => {
-    if (!supabase) {
-      throw new Error('Supabase configuration is missing.')
-    }
-
-    return await supabase.auth.signInWithPassword({
-      email,
-      password,
     })
   }
 
@@ -102,8 +108,7 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(session?.access_token && user),
         isConfigured: Boolean(supabase),
-        register,
-        login,
+        signInWithGoogle,
         logout,
       }}
     >
