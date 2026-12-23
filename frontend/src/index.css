@@ -1780,3 +1780,18 @@ button:disabled { cursor:not-allowed; opacity:.48; }
   .chat-message .message-content,.history-api-message .message-content { font-size:11px; }
   .history-api-delete { flex:0 0 34px; width:34px; height:34px; }
 }
+
+
+/* Calm, visible dashboard loading feedback while saved metrics are fetched */
+.dashboard-metric-card.is-loading .metric-value {
+  color:#a9b9a8;
+  animation:dashboard-value-pulse 1.25s ease-in-out infinite;
+}
+.dashboard-empty-state:has(p) { min-height:150px; }
+@keyframes dashboard-value-pulse {
+  0%,100% { opacity:.48; }
+  50% { opacity:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .dashboard-metric-card.is-loading .metric-value { animation:none; }
+}
