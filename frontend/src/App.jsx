@@ -4,7 +4,6 @@ import AppLayout from './components/layout/AppLayout'
 import ProtectedRoute from './routes/ProtectedRoute'
 
 import Login from './pages/Auth/LoginPage'
-import Register from './pages/Auth/RegisterPage'
 import Dashboard from './pages/Dashboard'
 import Chat from './pages/Chat'
 import History from './pages/History'
@@ -14,7 +13,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/register" element={<Navigate to="/login" replace />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
