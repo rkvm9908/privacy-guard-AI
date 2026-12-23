@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import LogoutButton from '../common/LogoutButton'
@@ -98,19 +97,13 @@ export default function AppLayout() {
   const email = user?.email || 'Signed-in account'
   const initial = email.charAt(0).toUpperCase()
 
-  const closeMenu = () => {
-    setMenuOpen(false)
-  }
+  const closeMenu = () => setMenuOpen(false)
 
-  // Close the mobile navigation using the Escape key.
-  // Also prevent background scrolling while the drawer is open.
   useEffect(() => {
     if (!menuOpen) return undefined
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-      }
+      if (event.key === 'Escape') closeMenu()
     }
 
     document.addEventListener('keydown', handleKeyDown)
@@ -140,14 +133,12 @@ export default function AppLayout() {
       >
         <div className="brand">
           <BrandMark />
-
           <div className="brand-copy">
             <h2>
               PrivacyGuard <span>AI</span>
             </h2>
             <p>Private intelligence workspace</p>
           </div>
-
           <button
             className="sidebar-close"
             type="button"
@@ -174,12 +165,8 @@ export default function AppLayout() {
               <span className="nav-icon">
                 <NavIcon name={item.icon} />
               </span>
-
               <span>{item.name}</span>
-
-              {item.badge && (
-                <span className="nav-new">{item.badge}</span>
-              )}
+              {item.badge && <span className="nav-new">{item.badge}</span>}
             </NavLink>
           ))}
         </nav>
@@ -202,14 +189,10 @@ export default function AppLayout() {
                 />
               </svg>
             </div>
-
             <div>
               <strong>Privacy layer</strong>
-              <span>
-                <i /> Integration status
-              </span>
+              <span><i /> Integration status</span>
             </div>
-
             <p>
               Backend privacy processing is being integrated. Use synthetic
               examples while testing this application.
@@ -217,15 +200,11 @@ export default function AppLayout() {
           </div>
 
           <div className="profile">
-            <div className="avatar" aria-hidden="true">
-              {initial}
-            </div>
-
+            <div className="avatar" aria-hidden="true">{initial}</div>
             <div className="profile-copy">
               <strong title={email}>{email}</strong>
-              <span>Google account</span>
+              <span>Authenticated account</span>
             </div>
-
             <LogoutButton />
           </div>
         </div>
@@ -246,11 +225,9 @@ export default function AppLayout() {
               <span />
               <span />
             </button>
-
             <div>
               <span className="topbar-label">
-                PRIVACYGUARD AI <span className="topbar-divider">/</span>{' '}
-                WORKSPACE
+                PRIVACYGUARD AI <span className="topbar-divider">/</span> WORKSPACE
               </span>
               <h3>{title}</h3>
             </div>
@@ -259,9 +236,8 @@ export default function AppLayout() {
           <div className="topbar-right">
             <span className="topbar-status">
               <i className="status-dot" />
-              Workspace
+              Account active
             </span>
-
             <div className="topbar-avatar" title={email} aria-label={email}>
               {initial}
             </div>
@@ -269,14 +245,14 @@ export default function AppLayout() {
         </header>
 
         <section className="page-content">
-          <Outlet />
+          <div key={location.pathname} className="page-transition">
+            <Outlet />
+          </div>
         </section>
 
         <footer className="app-footer">
           <span>PrivacyGuard AI</span>
-          <span>
-            Privacy-first by design · Detection is not a guarantee
-          </span>
+          <span>Privacy-first by design · Detection is not a guarantee</span>
         </footer>
       </main>
     </div>
