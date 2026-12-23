@@ -1,6 +1,6 @@
 
 import { NavLink, Outlet } from 'react-router-dom'
-
+import LogoutButton from '../common/LogoutButton'
 const navigation = [
   { name: 'Dashboard', path: '/dashboard', icon: '▦' },
   { name: 'AI Chat', path: '/chat', icon: '✧' },
@@ -36,7 +36,7 @@ export default function AppLayout() {
             </NavLink>
           ))}
         </nav>
-
+        <LogoutButton />
         <div className="sidebar-bottom">
           <div className="security-card">
             <span className="security-icon">◈</span>
