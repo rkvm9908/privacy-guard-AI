@@ -335,7 +335,7 @@ export default function AppLayout() {
               </span>
 
               <span className="backend-monitor-copy">
-                <small>SYSTEM STATUS</small>
+                <small>SYSTEM_STATUS</small>
                 <strong>{getBackendStatusLabel(backendStatus)}</strong>
               </span>
 
