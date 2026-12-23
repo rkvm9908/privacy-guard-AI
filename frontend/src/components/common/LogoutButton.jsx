@@ -34,6 +34,8 @@ export default function LogoutButton() {
         onClick={handleLogout}
         disabled={loading}
         aria-busy={loading}
+        aria-label={loading ? 'Signing out' : 'Sign out'}
+        title={loading ? 'Signing out' : 'Sign out'}
       >
         {loading ? (
           <>
