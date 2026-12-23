@@ -53,7 +53,7 @@ export default function Register() {
       setPassword('')
       setConfirmPassword('')
     } catch (requestError) {
-      setError(requestError.message || 'Unable to create your account. Please try again.')
+      setError(requestError?.message || 'Unable to create your account. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -125,6 +125,7 @@ export default function Register() {
             type="submit"
             className="auth-submit"
             disabled={loading}
+            aria-busy={loading}
           >
             {loading ? 'Creating account...' : 'Create account'}
           </button>
