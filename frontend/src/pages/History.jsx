@@ -124,7 +124,13 @@ export default function History() {
   const [deletingId, setDeletingId] = useState(null)
   const detailRequestRef = useRef(0)
 
-  useEffect(() => {\n    if (!loading && requestedConversationId && !selectedConversation && conversations.some((item) => item.id === requestedConversationId)) {\n      handleOpenConversation(requestedConversationId)\n    }\n  }, [loading, requestedConversationId, conversations, selectedConversation])\n\n  const pageCount = Math.ceil(total / PAGE_SIZE)
+  useEffect(() => {
+    if (!loading && requestedConversationId && !selectedConversation && conversations.some((item) => item.id === requestedConversationId)) {
+      handleOpenConversation(requestedConversationId)
+    }
+  }, [loading, requestedConversationId, conversations, selectedConversation])
+
+  const pageCount = Math.ceil(total / PAGE_SIZE)
   const firstItem = total === 0 ? 0 : page * PAGE_SIZE + 1
   const lastItem = Math.min((page + 1) * PAGE_SIZE, total)
 
