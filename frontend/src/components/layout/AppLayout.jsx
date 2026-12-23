@@ -17,7 +17,7 @@ const navigation = [
     ],
   },
   {
-    label: 'Your_data',
+    label: 'Your data',
     items: [
       { name: 'Conversations', path: '/history', icon: 'history' },
       { name: 'Privacy settings', path: '/settings', icon: 'settings' },
