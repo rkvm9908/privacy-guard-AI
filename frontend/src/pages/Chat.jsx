@@ -11,9 +11,11 @@ const suggestions = [
 function getErrorMessage(error) {
   const detail = error?.response?.data?.detail
   if (typeof detail === 'string' && detail.trim()) return detail
+  if (error?.code === 'ECONNABORTED') return 'The request took too long. Please try again; your message was not saved.'
+  if (!error?.response && error?.request) return 'Cannot reach the PrivacyGuard backend. Check that the backend is running and VITE_API_BASE_URL is correct.'
   if (error?.message === 'Your session has expired. Please sign in again.') return error.message
   if (error?.message === 'Authentication service is not configured.') return error.message
-  return 'The message could not be processed. Please check your connection and try again.'
+  return 'The message could not be processed. Please try again.'
 }
 
 export default function Chat() {
