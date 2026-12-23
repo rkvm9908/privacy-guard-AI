@@ -1800,9 +1800,9 @@ button:disabled { cursor:not-allowed; opacity:.48; }
 /* Unified dark surfaces: remove remaining white cards and form controls */
 :root {
   color-scheme: dark;
-  --pg-surface: #17231c;
-  --pg-surface-raised: #1c2a21;
-  --pg-surface-soft: #223329;
+  --pg-surface: #18231d;
+  --pg-surface-raised: var(--pg-surface);
+  --pg-surface-soft: var(--pg-surface);
   --pg-border: #34483a;
   --pg-text: #e5eee4;
   --pg-muted: #a5b5a8;
@@ -2063,4 +2063,66 @@ a { color:inherit; }
 }
 @media (prefers-reduced-motion:reduce) {
   .history-modal-backdrop,.history-modal-card { animation:none; }
+}
+
+
+/* Single source of truth for card surfaces: no competing #18231d / token shades */
+.dashboard-metric-card,
+.dashboard-category-breakdown,
+.dashboard-activity-panel,
+.dashboard-pipeline-panel,
+.dashboard-bottom-banner,
+.dashboard-welcome,
+.dashboard-hero-card,
+.dashboard-empty-state,
+.dashboard-data-footnote,
+.chat-panel,
+.chat-intro,
+.chat-composer,
+.chat-notice,
+.history-api-toolbar,
+.history-api-list,
+.history-api-detail,
+.history-api-search,
+.history-api-item,
+.history-modal-card,
+.history-modal-header,
+.history-modal-footer,
+.settings-profile-card,
+.settings-card,
+.settings-feature-card,
+.settings-section,
+.settings-panel,
+.settings-notice,
+.notification-card,
+.notification-item,
+.notification-panel,
+.notification-dropdown,
+.toast,
+.toast-card {
+  background:var(--pg-surface)!important;
+  background-color:var(--pg-surface)!important;
+}
+.dashboard-metric-card,.dashboard-category-breakdown,
+.dashboard-activity-panel,.dashboard-pipeline-panel,
+.dashboard-bottom-banner,.dashboard-welcome,.dashboard-hero-card,
+.dashboard-empty-state,.chat-panel,.chat-intro,.chat-composer,
+.history-api-toolbar,.history-api-list,.history-api-detail,
+.history-api-item,.settings-profile-card,.settings-card,
+.settings-feature-card,.settings-section,.settings-panel,
+.notification-card,.notification-item,.notification-panel,
+.notification-dropdown,.toast,.toast-card {
+  border-color:var(--pg-border);
+}
+/* Keep message bubbles role-distinct, but never white or browser-default. */
+.chat-message,.history-api-message {
+  background:var(--pg-surface)!important;
+  color:var(--pg-text);
+  border-color:var(--pg-border);
+}
+.chat-message-user,.history-api-message.user {
+  background:var(--pg-surface)!important;
+}
+.chat-message-assistant,.history-api-message.assistant {
+  background:var(--pg-surface)!important;
 }
