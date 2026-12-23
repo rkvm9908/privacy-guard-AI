@@ -1,4 +1,3 @@
-
 import logging
 from uuid import UUID, uuid4
 
@@ -7,13 +6,10 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.dependencies import get_current_user
 from app.database.queries import (
-    create_conversation,
-    create_message,
-    create_privacy_report,
     get_conversation,
     get_user_settings,
     list_messages,
-    update_conversation_title,
+    persist_chat_turn,
 )
 from app.schemas.chat import (
     ChatPrivacySummary,
@@ -43,6 +39,9 @@ router = APIRouter(
     tags=["AI Chat"],
 )
 
+MAX_HISTORY_MESSAGES = 20
+MAX_HISTORY_CHARS = 24000
+
 
 @router.post("", response_model=ChatResponse)
 async def send_chat_message(
@@ -51,10 +50,8 @@ async def send_chat_message(
     current_user: dict = Depends(get_current_user),
 ):
     """
-    Process a chat turn through the privacy pipeline.
-
-    Original user content and PII are never logged or sent to Gemini.
-    Only sanitized content is eligible for persistence.
+    Process chat through a fail-closed privacy pipeline.
+    Only sanitized content is sent to Gemini or persisted.
     """
 
     request_id = str(uuid4())
@@ -64,9 +61,7 @@ async def send_chat_message(
     response.headers["X-Request-ID"] = request_id
 
     try:
-        # ------------------------------------------
         # 1. LOAD USER SETTINGS
-        # ------------------------------------------
         stage = "settings_load"
 
         settings_data = await run_in_threadpool(
@@ -76,12 +71,9 @@ async def send_chat_message(
 
         save_history = settings_data.get("save_chat_history", True)
 
-        # ------------------------------------------
         # 2. LOAD CONVERSATION HISTORY
-        # ------------------------------------------
         history: list[dict] = []
         conversation_id = request.conversation_id
-        conversation = None
 
         if save_history and conversation_id is not None:
             stage = "conversation_lookup"
@@ -105,11 +97,10 @@ async def send_chat_message(
                 list_messages,
                 user_id,
                 str(conversation_id),
+                MAX_HISTORY_MESSAGES,
             )
 
-        # ------------------------------------------
-        # 3. DETECT INPUT PII
-        # ------------------------------------------
+        # 3. DETECT CURRENT MESSAGE PII
         stage = "pii_detection"
 
         detected_entities = await run_in_threadpool(
@@ -117,16 +108,11 @@ async def send_chat_message(
             request.message,
         )
 
-        # ------------------------------------------
         # 4. MERGE OVERLAPPING ENTITIES
-        # ------------------------------------------
         stage = "pii_overlap_merge"
-
         merged_entities = merge_overlaps(detected_entities)
 
-        # ------------------------------------------
-        # 5. REDACT INPUT
-        # ------------------------------------------
+        # 5. REDACT CURRENT MESSAGE
         stage = "input_redaction"
 
         redaction_result = await run_in_threadpool(
@@ -135,76 +121,85 @@ async def send_chat_message(
             merged_entities,
         )
 
-        sanitized_message = redaction_result["sanitized_text"]
+        sanitized_message = redaction_result.get("sanitized_text")
+        redaction_count = redaction_result.get("redaction_count")
 
-        # ------------------------------------------
-        # 6. VALIDATE SANITIZED INPUT
-        # ------------------------------------------
+        # 6. VALIDATE CURRENT MESSAGE
         stage = "input_validation"
 
         if (
             not isinstance(sanitized_message, str)
             or not sanitized_message.strip()
-            or redaction_result["redaction_count"] != len(merged_entities)
+            or type(redaction_count) is not int
+            or redaction_count != len(merged_entities)
         ):
             raise ResponseValidationError(
                 "Input privacy validation failed."
             )
 
-        # ------------------------------------------
-        # 7. SANITIZE CONVERSATION HISTORY
-        # ------------------------------------------
+        # 7. SANITIZE HISTORY BEFORE SENDING TO GEMINI
         contents: list[dict[str, object]] = []
+        history_chars = 0
 
         for item in history:
             role = item.get("role")
             content = item.get("content")
 
-            if role in {"user", "assistant"} and isinstance(content, str):
-                stage = "history_sanitization"
+            if role not in {"user", "assistant"}:
+                continue
 
-                prior_entities = await run_in_threadpool(
-                    detect_pii,
-                    content,
+            if not isinstance(content, str) or not content.strip():
+                continue
+
+            stage = "history_sanitization"
+
+            prior_entities = await run_in_threadpool(
+                detect_pii,
+                content,
+            )
+
+            prior_entities = merge_overlaps(prior_entities)
+
+            prior_result = await run_in_threadpool(
+                redact_pii,
+                content,
+                prior_entities,
+            )
+
+            safe_context = prior_result.get("sanitized_text")
+            prior_redaction_count = prior_result.get("redaction_count")
+
+            if (
+                not isinstance(safe_context, str)
+                or not safe_context.strip()
+                or type(prior_redaction_count) is not int
+                or prior_redaction_count != len(prior_entities)
+            ):
+                raise ResponseValidationError(
+                    "Conversation context validation failed."
                 )
 
-                prior_entities = merge_overlaps(prior_entities)
+            remaining_chars = MAX_HISTORY_CHARS - history_chars
 
-                prior_result = await run_in_threadpool(
-                    redact_pii,
-                    content,
-                    prior_entities,
-                )
+            if remaining_chars <= 0:
+                break
 
-                safe_context = prior_result["sanitized_text"]
+            safe_context = safe_context[:remaining_chars]
 
-                if (
-                    not isinstance(safe_context, str)
-                    or not safe_context.strip()
-                    or prior_result["redaction_count"] != len(prior_entities)
-                ):
-                    raise ResponseValidationError(
-                        "Conversation context validation failed."
-                    )
+            contents.append({
+                "role": "model" if role == "assistant" else "user",
+                "parts": [{"text": safe_context}],
+            })
 
-                contents.append(
-                    {
-                        "role": "model" if role == "assistant" else "user",
-                        "parts": [{"text": safe_context}],
-                    }
-                )
+            history_chars += len(safe_context)
 
-        # Add only sanitized current user message.
-        contents.append(
-            {
-                "role": "user",
-                "parts": [{"text": sanitized_message}],
-            }
-        )
+        # Only sanitized current message is appended.
+        contents.append({
+            "role": "user",
+            "parts": [{"text": sanitized_message}],
+        })
 
-        # ------------------------------------------
         # 8. GENERATE AI RESPONSE
-        # ------------------------------------------
         stage = "gemini_generation"
 
         generated_response = await run_in_threadpool(
@@ -212,9 +207,7 @@ async def send_chat_message(
             contents,
         )
 
-        # ------------------------------------------
-        # 9. VALIDATE AI RESPONSE
-        # ------------------------------------------
+        # 9. VALIDATE AND SANITIZE AI RESPONSE
         stage = "response_validation"
 
         safe_response = await run_in_threadpool(
@@ -222,78 +215,42 @@ async def send_chat_message(
             generated_response,
         )
 
-        if not isinstance(safe_response, str) or not safe_response.strip():
+        if (
+            not isinstance(safe_response, str)
+            or not safe_response.strip()
+        ):
             raise ResponseValidationError(
                 "AI response validation failed."
             )
 
-        # ------------------------------------------
-        # 10. PERSIST SANITIZED DATA
-        # ------------------------------------------
+        # 10. ATOMIC PERSISTENCE
         if save_history:
+            stage = "chat_persistence"
 
-            # Create a new conversation when required.
-            if conversation_id is None:
-                stage = "conversation_creation"
+            title = sanitized_message.replace("\n", " ").strip()[:150]
 
-                title = sanitized_message.replace("\n", " ").strip()[:150]
+            saved_turn = await run_in_threadpool(
+                persist_chat_turn,
+                user_id,
+                str(conversation_id) if conversation_id else None,
+                title or "New conversation",
+                sanitized_message,
+                safe_response,
+                redaction_result.get("redactions", []),
+                len(merged_entities),
+                redaction_count,
+            )
 
-                conversation = await run_in_threadpool(
-                    create_conversation,
-                    user_id,
-                    title or "New conversation",
+            saved_conversation_id = saved_turn.get("conversation_id")
+
+            if not saved_conversation_id:
+                raise ResponseValidationError(
+                    "Chat persistence returned invalid data."
                 )
 
-                conversation_id = UUID(str(conversation["id"]))
+            conversation_id = UUID(str(saved_conversation_id))
 
-            # Save sanitized user message.
-            stage = "user_message_persistence"
-
-            user_message = await run_in_threadpool(
-                create_message,
-                user_id,
-                str(conversation_id),
-                "user",
-                sanitized_message,
-            )
-
-            # Save sanitized assistant response.
-            stage = "assistant_message_persistence"
-
-            await run_in_threadpool(
-                create_message,
-                user_id,
-                str(conversation_id),
-                "assistant",
-                safe_response,
-            )
-
-            # Update conversation metadata.
-            stage = "conversation_update"
-
-            await run_in_threadpool(
-                update_conversation_title,
-                user_id,
-                str(conversation_id),
-                conversation.get("title", "New conversation"),
-            )
-
-            # Save privacy metadata only.
-            stage = "privacy_report_persistence"
-
-            await run_in_threadpool(
-                create_privacy_report,
-                user_id,
-                str(user_message["id"]),
-                redaction_result["redactions"],
-                len(merged_entities),
-                redaction_result["redaction_count"],
-                True,
-            )
-
-        # ------------------------------------------
         # 11. SUCCESS
-        # ------------------------------------------
         stage = "completed"
 
         logger.info(
@@ -308,14 +265,10 @@ async def send_chat_message(
             assistant_message=safe_response,
             privacy=ChatPrivacySummary(
                 detection_count=len(merged_entities),
-                redaction_count=redaction_result["redaction_count"],
+                redaction_count=redaction_count,
                 privacy_check_passed=True,
             ),
         )
-
-    # ------------------------------------------
-    # ERROR HANDLING
-    # ------------------------------------------
 
     except HTTPException as exc:
         logger.warning(

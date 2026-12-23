@@ -47,24 +47,34 @@ async def analyze_privacy(
             merged_entities,
         )
 
-        sanitized_text = redaction_result["sanitized_text"]
+        sanitized_text = redaction_result.get("sanitized_text")
+        redaction_count = redaction_result.get("redaction_count")
+        redactions = redaction_result.get("redactions")
 
-        # Fail closed: never return a successful analysis
-        # unless the redaction output is valid.
-        if not isinstance(sanitized_text, str):
-            raise RedactionError("Invalid sanitized output.")
+        # Fail closed: reject invalid or incomplete redaction.
+        if (
+            not isinstance(sanitized_text, str)
+            or not sanitized_text.strip()
+            or type(redaction_count) is not int
+            or redaction_count != len(merged_entities)
+            or not isinstance(redactions, list)
+        ):
+            raise RedactionError("Privacy validation failed.")
 
         return PrivacyAnalysisResponse(
             sanitized_text=sanitized_text,
             detected_entities=merged_entities,
-            redactions=redaction_result["redactions"],
+            redactions=redactions,
             detection_count=len(merged_entities),
-            redaction_count=redaction_result["redaction_count"],
+            redaction_count=redaction_count,
             privacy_check_passed=True,
         )
 
-    except Exception:
-        logger.error("Privacy analysis request failed.")
+    except Exception as exc:
+        logger.error(
+            "Privacy analysis request failed error_type=%s",
+            type(exc).__name__,
+        )
 
         raise HTTPException(
             status_code=503,

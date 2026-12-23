@@ -8,10 +8,7 @@ class DatabaseOperationError(Exception):
 
 
 def _execute(query: Any) -> Any:
-    """
-    Execute a Supabase query without logging query data,
-    user content, tokens or personal information.
-    """
+    """Execute a Supabase query without logging private data."""
     try:
         return query.execute()
     except Exception:
@@ -44,7 +41,6 @@ def get_profile(user_id: str) -> dict | None:
         .eq("id", user_id)
         .maybe_single()
     )
-
     return response.data
 
 
@@ -67,7 +63,6 @@ def get_user_settings(user_id: str) -> dict:
         )
         .single()
     )
-
     return response.data
 
 
@@ -106,7 +101,6 @@ def update_user_settings(
         )
         .single()
     )
-
     return response.data
 
 
@@ -118,10 +112,9 @@ def create_conversation(
     user_id: str,
     title: str = "New conversation",
 ) -> dict:
-    client = get_supabase_client()
-
     response = _execute(
-        client.table("conversations")
+        get_supabase_client()
+        .table("conversations")
         .insert({
             "user_id": user_id,
             "title": title[:150],
@@ -129,7 +122,6 @@ def create_conversation(
         .select("id,user_id,title,created_at,updated_at")
         .single()
     )
-
     return response.data
 
 
@@ -145,10 +137,9 @@ def list_conversations(
     if offset < 0:
         raise ValueError("Offset cannot be negative.")
 
-    client = get_supabase_client()
-
     query = (
-        client.table("conversations")
+        get_supabase_client()
+        .table("conversations")
         .select(
             "id,title,created_at,updated_at",
             count="exact",
@@ -159,8 +150,7 @@ def list_conversations(
     )
 
     if search and search.strip():
-        safe_search = search.strip()[:100]
-        query = query.ilike("title", f"%{safe_search}%")
+        query = query.ilike("title", f"%{search.strip()[:100]}%")
 
     response = _execute(query)
 
@@ -184,7 +174,6 @@ def get_conversation(
         .eq("user_id", user_id)
         .maybe_single()
     )
-
     return response.data
 
 
@@ -201,7 +190,6 @@ def update_conversation_title(
         .eq("user_id", user_id)
         .select("id,title,updated_at")
     )
-
     return _first_row(response)
 
 
@@ -217,7 +205,6 @@ def delete_conversation(
         .eq("user_id", user_id)
         .select("id")
     )
-
     return bool(response.data)
 
 
@@ -251,14 +238,18 @@ def create_message(
         )
         .single()
     )
-
     return response.data
 
 
 def list_messages(
     user_id: str,
     conversation_id: str,
+    limit: int = 20,
 ) -> list[dict]:
+    """Return the latest messages in chronological order."""
+    if not 1 <= limit <= 50:
+        raise ValueError("Invalid message history limit.")
+
     response = _execute(
         get_supabase_client()
         .table("messages")
@@ -267,10 +258,11 @@ def list_messages(
         )
         .eq("user_id", user_id)
         .eq("conversation_id", conversation_id)
-        .order("created_at", desc=False)
+        .order("created_at", desc=True)
+        .limit(limit)
     )
 
-    return response.data or []
+    return list(reversed(response.data or []))
 
 
 # --------------------------------------------------
@@ -285,13 +277,6 @@ def create_privacy_report(
     total_redacted: int,
     privacy_check_passed: bool,
 ) -> dict:
-    """
-    Persist only minimal privacy metadata.
-
-    Original detected values and original prompts must
-    never be included in detected_entities.
-    """
-
     safe_entities = []
 
     for entity in detected_entities:
@@ -327,7 +312,6 @@ def create_privacy_report(
         )
         .single()
     )
-
     return response.data
 
 
@@ -350,19 +334,73 @@ def list_privacy_reports(
         .order("created_at", desc=True)
         .range(offset, offset + limit - 1)
     )
-
     return response.data or []
+
+
+# --------------------------------------------------
+# ATOMIC CHAT PERSISTENCE
+# --------------------------------------------------
+
+def persist_chat_turn(
+    user_id: str,
+    conversation_id: str | None,
+    title: str,
+    user_message: str,
+    assistant_message: str,
+    detected_entities: list[dict],
+    total_detected: int,
+    total_redacted: int,
+) -> dict:
+    if not isinstance(user_message, str) or not user_message.strip():
+        raise ValueError("Invalid user message.")
+
+    if not isinstance(assistant_message, str) or not assistant_message.strip():
+        raise ValueError("Invalid assistant message.")
+
+    if total_detected != total_redacted:
+        raise ValueError("Privacy validation failed.")
+
+    safe_entities = []
+
+    for entity in detected_entities:
+        safe_entities.append({
+            "entity_type": str(entity["entity_type"]),
+            "placeholder": str(entity["placeholder"]),
+            "score": float(entity["score"]),
+        })
+
+    response = _execute(
+        get_supabase_client().rpc(
+            "persist_chat_turn",
+            {
+                "p_user_id": user_id,
+                "p_conversation_id": conversation_id,
+                "p_title": title[:150],
+                "p_user_message": user_message,
+                "p_assistant_message": assistant_message,
+                "p_detected_entities": safe_entities,
+                "p_total_detected": total_detected,
+                "p_total_redacted": total_redacted,
+            },
+        )
+    )
+
+    data = response.data
+
+    if isinstance(data, list) and data:
+        data = data[0]
+
+    if not isinstance(data, dict):
+        raise DatabaseOperationError("Chat persistence failed.")
+
+    return data
+
 
 # --------------------------------------------------
 # DASHBOARD STATISTICS
 # --------------------------------------------------
 
 def get_dashboard_stats(user_id: str) -> dict:
-    """
-    Aggregate privacy metrics for one authenticated user.
-    Only category labels and numeric metadata are processed.
-    Original message content and PII values are never selected.
-    """
     client = get_supabase_client()
 
     message_response = _execute(
@@ -405,10 +443,12 @@ def get_dashboard_stats(user_id: str) -> dict:
                 total_redacted += redacted
 
             entities = report.get("detected_entities") or []
+
             if isinstance(entities, list):
                 for entity in entities:
                     if not isinstance(entity, dict):
                         continue
+
                     category = entity.get("entity_type")
                     if isinstance(category, str) and category:
                         category_counts[category] = (
@@ -431,8 +471,14 @@ def get_dashboard_stats(user_id: str) -> dict:
 
         offset += page_size
 
-    message_ids = [item["message_id"] for item in recent_activity if item.get("message_id")]
+    message_ids = [
+        item["message_id"]
+        for item in recent_activity
+        if item.get("message_id")
+    ]
+
     conversation_by_message: dict[str, str] = {}
+
     if message_ids:
         message_response = _execute(
             client.table("messages")
@@ -440,6 +486,7 @@ def get_dashboard_stats(user_id: str) -> dict:
             .eq("user_id", user_id)
             .in_("id", message_ids)
         )
+
         conversation_by_message = {
             str(row["id"]): str(row["conversation_id"])
             for row in (message_response.data or [])
@@ -448,7 +495,10 @@ def get_dashboard_stats(user_id: str) -> dict:
 
     for item in recent_activity:
         message_id = item.pop("message_id", None)
-        item["conversation_id"] = conversation_by_message.get(str(message_id)) if message_id else None
+        item["conversation_id"] = (
+            conversation_by_message.get(str(message_id))
+            if message_id else None
+        )
 
     return {
         "total_messages_processed": total_messages,
@@ -457,4 +507,3 @@ def get_dashboard_stats(user_id: str) -> dict:
         "detections_by_category": category_counts,
         "recent_activity": recent_activity,
     }
-
