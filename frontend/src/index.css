@@ -1656,3 +1656,49 @@ button:disabled { cursor:not-allowed; opacity:.48; }
   height:14px;
   margin:0;
 }
+
+
+/* History pagination controls */
+.history-api-pagination {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:13px;
+  padding:13px 10px 2px;
+  border-top:1px solid #eff2ee;
+  color:#87958b;
+  font-size:9px;
+}
+.history-api-pagination > div {
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.history-api-pagination button {
+  min-height:30px;
+  padding:0 10px;
+  color:#48634f;
+  background:#f4f8ef;
+  border:1px solid #e4ecdc;
+  border-radius:7px;
+  font-size:9px;
+  font-weight:700;
+}
+.history-api-pagination button:disabled {
+  color:#aab4ac;
+  background:#f8faf7;
+  cursor:not-allowed;
+  opacity:.65;
+}
+@media (max-width:520px) {
+  .history-api-pagination {
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  .history-api-pagination > div {
+    width:100%;
+    justify-content:space-between;
+  }
+}
