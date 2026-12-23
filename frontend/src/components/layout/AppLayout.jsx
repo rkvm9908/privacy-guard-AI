@@ -17,10 +17,10 @@ const navigation = [
     ],
   },
   {
-    label: 'Your data',
+    label: 'Your_data',
     items: [
       { name: 'Conversations', path: '/history', icon: 'history' },
-      { name: 'Privacy settings', path: '/settings', icon: 'settings' },
+      { name: 'Privacy_settings', path: '/settings', icon: 'settings' },
     ],
   },
 ]
@@ -28,8 +28,8 @@ const navigation = [
 const pageMeta = {
   '/dashboard': { title: 'Overview', section: 'Workspace' },
   '/chat': { title: 'AI Studio', section: 'Workspace' },
-  '/history': { title: 'Conversations', section: 'Your data' },
-  '/settings': { title: 'Privacy settings', section: 'Your data' },
+  '/history': { title: 'Conversations', section: 'Your_data' },
+  '/settings': { title: 'Privacy settings', section: 'Your_data' },
 }
 
 function Icon({ name, size = 19 }) {
