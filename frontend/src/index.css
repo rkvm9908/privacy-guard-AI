@@ -1697,3 +1697,74 @@ button:disabled { cursor:not-allowed; opacity:.48; }
   }
   .workspace-switcher { min-height:56px; }
 }
+
+
+/* Mobile sign-in: compact first-screen composition; keep Google CTA above the fold. */
+@media (max-width:700px) {
+  .login-experience,
+  .login-experience-shell {
+    min-height:100svh!important;
+    height:100svh!important;
+    max-height:100svh!important;
+    overflow:hidden!important;
+  }
+  .login-experience-shell {
+    display:grid!important;
+    grid-template-rows:auto minmax(0,1fr)!important;
+  }
+  .login-story-panel {
+    min-height:0!important;
+    padding:15px 20px 10px!important;
+    overflow:hidden!important;
+  }
+  .login-experience-brand { gap:9px!important; }
+  .login-brand-emblem { width:31px!important; height:34px!important; }
+  .login-story-copy { margin-top:16px!important; }
+  .login-story-kicker { font-size:7px!important; }
+  .login-story-copy h1 {
+    margin:8px 0 0!important;
+    font-size:clamp(24px,6.5vw,30px)!important;
+    line-height:1.08!important;
+    letter-spacing:-1.1px!important;
+  }
+  .login-story-copy p,
+  .login-artwork,
+  .login-story-bottom { display:none!important; }
+  .login-access-panel {
+    min-height:0!important;
+    padding:14px 20px max(14px,env(safe-area-inset-bottom))!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+  }
+  .login-access-topline { font-size:7px!important; }
+  .login-access-content {
+    width:100%!important;
+    max-width:440px!important;
+    margin:clamp(18px,5vh,38px) auto 18px!important;
+  }
+  .login-access-eyebrow { font-size:7px!important; }
+  .login-access-content h2 {
+    margin:8px 0 7px!important;
+    font-size:clamp(27px,7vw,33px)!important;
+    line-height:1.08!important;
+  }
+  .login-access-content > p { font-size:10px!important; line-height:1.5!important; }
+  .login-google-cta {
+    min-height:54px!important;
+    margin-top:19px!important;
+    flex:0 0 auto;
+  }
+  .login-access-divider,
+  .login-access-benefits,
+  .login-access-footer { display:none!important; }
+  .login-access-content .auth-error,
+  .login-access-content .auth-success { margin-top:10px!important; }
+}
+@media (max-width:380px), (max-height:650px) and (max-width:700px) {
+  .login-story-panel { padding-top:11px!important; }
+  .login-story-copy { margin-top:11px!important; }
+  .login-story-copy h1 { font-size:24px!important; }
+  .login-access-content { margin-top:14px!important; }
+  .login-access-content h2 { font-size:27px!important; }
+  .login-google-cta { min-height:50px!important; margin-top:15px!important; }
+}
