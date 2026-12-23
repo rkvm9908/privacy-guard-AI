@@ -118,14 +118,14 @@ export default function AppLayout() {
           </button>
         </div>
 
-        <div className="workspace-switcher">
+        <Link to="/dashboard" className="workspace-switcher" onClick={closeMenu} aria-label="Go to dashboard">
           <span className="workspace-avatar"><Icon name="shield" size={16} /></span>
           <span className="workspace-switcher-copy">
             <small>WORKSPACE</small>
             <strong>Personal space</strong>
           </span>
           <span className="workspace-chevron">⌄</span>
-        </div>
+        </Link>
 
         <nav className="sidebar-navigation">
           {navigation.map((group) => (
