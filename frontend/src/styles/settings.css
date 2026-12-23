@@ -583,82 +583,260 @@
   font-size: 11px;
 }
 
+/* =========================================
+   SETTINGS PAGE - MOBILE RESPONSIVE FIX
+========================================= */
+
 @media (max-width: 650px) {
   .settings-page {
-    padding: 20px 15px;
+    width: 100%;
+    min-width: 0;
+    padding: 20px 14px;
+    overflow-x: clip;
+  }
+
+  /* Header */
+  .settings-header {
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .settings-header > div:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .settings-eyebrow,
+  .settings-label {
+    font-size: 9px;
+    letter-spacing: 1.2px;
+  }
+
+  .settings-header h1 {
+    margin: 9px 0 7px;
+    font-size: clamp(25px, 7vw, 31px);
+    line-height: 1.2;
+    letter-spacing: -0.8px;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-header > div:first-child > p {
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
   }
 
   .settings-header-art {
-    width: 75px;
-    height: 75px;
+    width: 65px;
+    height: 65px;
+    flex: 0 0 65px;
+    margin-top: 8px;
   }
 
   .settings-header-art > div {
-    width: 45px;
-    height: 45px;
-    border-radius: 15px;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
   }
 
   .settings-header-art svg {
-    width: 23px;
-    height: 23px;
+    width: 21px;
+    height: 21px;
   }
 
   .settings-art-ring {
-    width: 60px;
-    height: 60px;
+    width: 54px;
+    height: 54px;
   }
 
   .settings-art-ring.second {
-    width: 75px;
-    height: 75px;
+    width: 65px;
+    height: 65px;
   }
 
+  /* Account Card */
   .settings-account-card {
-    align-items: flex-start;
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
+    gap: 12px;
     padding: 15px;
+    margin-bottom: 24px;
   }
 
   .settings-account-avatar {
-    width: 46px;
-    height: 46px;
-    border-radius: 14px;
+    width: 43px;
+    height: 43px;
+    flex: 0 0 43px;
+    border-radius: 13px;
+    font-size: 18px;
   }
 
   .settings-account-info {
-    flex: 1;
+    flex: 1 1 calc(100% - 60px);
+    min-width: 0;
+  }
+
+  .settings-account-info h2 {
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-account-info p {
+    font-size: 10px;
+    overflow-wrap: anywhere;
   }
 
   .settings-connected {
-    margin-left: 61px;
+    margin: 0 0 0 55px;
+    padding: 7px 10px;
+    font-size: 9px;
   }
 
-  .settings-preferences-card {
-    padding: 0 13px;
+  /* Sections */
+  .settings-section {
+    margin-bottom: 23px;
+    min-width: 0;
   }
 
-  .settings-preference {
+  .settings-section-heading {
+    align-items: center;
     gap: 10px;
+    margin-bottom: 11px;
   }
 
-  .settings-preference-icon {
-    width: 36px;
-    height: 36px;
+  .settings-section-icon {
+    width: 37px;
+    height: 37px;
+    flex: 0 0 37px;
+    border-radius: 10px;
   }
 
-  .settings-preference-icon svg {
+  .settings-section-icon svg {
     width: 18px;
     height: 18px;
   }
 
-  .settings-preference-copy p {
-    font-size: 10px;
+  .settings-section-heading > div:last-child {
+    flex: 1;
+    min-width: 0;
   }
 
+  .settings-section-heading h2 {
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-section-heading p {
+    font-size: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  /* Information Cards */
+  .settings-card {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .settings-info-row {
+    align-items: center;
+    gap: 11px;
+    min-height: 70px;
+    padding: 12px;
+  }
+
+  .settings-info-icon {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 9px;
+  }
+
+  .settings-info-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .settings-info-row > div {
+    flex: 1;
+    min-width: 0;
+    gap: 5px;
+  }
+
+  .settings-info-row > div span {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .settings-info-row strong {
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* Preferences */
+  .settings-preferences-card {
+    padding: 0 12px;
+  }
+
+  .settings-preference {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: auto;
+    padding: 17px 0;
+  }
+
+  .settings-preference-icon {
+    width: 35px;
+    height: 35px;
+    flex: 0 0 35px;
+    border-radius: 10px;
+  }
+
+  .settings-preference-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .settings-preference-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 1px;
+  }
+
+  .settings-preference-copy h3 {
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-preference-copy p {
+    width: 100%;
+    max-width: none;
+    font-size: 10px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .settings-saving {
+    font-size: 9px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  /* Toggle */
   .settings-toggle {
     width: 43px;
     height: 25px;
+    flex: 0 0 43px;
+    margin-top: 3px;
   }
 
   .settings-toggle > span {
@@ -670,16 +848,170 @@
     transform: translateX(18px);
   }
 
+  .settings-updated {
+    font-size: 10px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  /* Loading and Error */
+  .settings-loading,
+  .settings-load-error {
+    min-width: 0;
+    padding: 16px 10px;
+    font-size: 11px;
+    line-height: 1.6;
+    text-align: center;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-load-error button {
+    max-width: 100%;
+    font-size: 11px;
+  }
+
+  /* Logout */
   .settings-logout-card {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
+    gap: 15px;
+    padding: 15px;
+  }
+
+  .settings-logout-copy {
+    min-width: 0;
+  }
+
+  .settings-logout-copy strong {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .settings-logout-copy p {
+    font-size: 10px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
   }
 
   .settings-logout-button {
     width: 100%;
+    min-height: 42px;
+    font-size: 11px;
+  }
+
+  /* Alerts */
+  .settings-alert {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px;
+    font-size: 10px;
+    line-height: 1.6;
+  }
+
+  .settings-alert span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-alert button {
+    flex: 0 0 auto;
+  }
+
+  /* Privacy Note */
+  .settings-privacy-note {
+    gap: 9px;
+    margin-top: 19px;
+    padding: 13px;
+  }
+
+  .settings-privacy-note > svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .settings-privacy-note p {
+    min-width: 0;
+    font-size: 10px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-privacy-note strong {
+    font-size: 11px;
+    line-height: 1.5;
   }
 }
 
+/* Small Mobile Screens */
+@media (max-width: 380px) {
+  .settings-page {
+    padding: 17px 11px;
+  }
+
+  .settings-header {
+    gap: 5px;
+  }
+
+  .settings-header-art {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+  }
+
+  .settings-header-art > div {
+    width: 36px;
+    height: 36px;
+  }
+
+  .settings-art-ring {
+    width: 46px;
+    height: 46px;
+  }
+
+  .settings-art-ring.second {
+    width: 52px;
+    height: 52px;
+  }
+
+  .settings-account-card {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .settings-preferences-card {
+    padding: 0 10px;
+  }
+
+  .settings-preference {
+    gap: 8px;
+  }
+
+  .settings-preference-icon {
+    width: 31px;
+    height: 31px;
+    flex-basis: 31px;
+  }
+
+  .settings-preference-copy h3 {
+    font-size: 11px;
+  }
+
+  .settings-preference-copy p {
+    font-size: 9px;
+  }
+
+  .settings-toggle {
+    width: 40px;
+    flex-basis: 40px;
+  }
+
+  .settings-toggle.is-on > span {
+    transform: translateX(15px);
+  }
+}
+
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
   .settings-page *,
   .settings-page *::before,
