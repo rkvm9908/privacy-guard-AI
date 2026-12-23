@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { sendChatMessage } from '../services/api'
+import MessageContent from '../components/MessageContent'
 
 const suggestions = [
   { icon: '✧', title: 'Learn something', description: 'Explain privacy-preserving AI', prompt: 'Explain how privacy-preserving AI works using a simple example.' },
@@ -93,7 +94,7 @@ export default function Chat() {
                   <strong>{item.role === 'user' ? 'You · Sanitized prompt' : 'PrivacyGuard AI'}</strong>
                   {item.role === 'user' && item.privacy && <span className="chat-privacy-count">{item.privacy.redaction_count} redacted</span>}
                 </div>
-                <p>{item.content}</p>
+                <MessageContent content={item.content} />
                 {item.role === 'user' && item.privacy && (
                   <small className="chat-privacy-detail">
                     {item.privacy.detection_count} detected · {item.privacy.privacy_check_passed ? 'Privacy check passed' : 'Privacy check not confirmed'}
