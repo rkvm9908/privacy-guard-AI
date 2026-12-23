@@ -121,11 +121,16 @@ export default function Dashboard() {
           ) : (
             <div className="dashboard-activity-list">
               {stats.recent_activity.map((activity, index) => (
-                <div className="dashboard-activity-item" key={`${activity.created_at}-${index}`}>
+                <Link
+                  to={activity.conversation_id ? `/history?conversation_id=${encodeURIComponent(activity.conversation_id)}` : '/history'}
+                  className="dashboard-activity-item"
+                  key={`${activity.created_at}-${index}`}
+                  aria-label="Open the saved conversation for this privacy activity"
+                >
                   <span className="dashboard-activity-marker">✳</span>
                   <div className="dashboard-activity-copy"><strong>Privacy check completed</strong><span>{formatActivityDate(activity.created_at)}</span></div>
                   <div className="dashboard-activity-counts"><b>{activity.detection_count} detected</b><span>{activity.redaction_count} redacted</span></div>
-                </div>
+                </Link>
               ))}
             </div>
           )}
