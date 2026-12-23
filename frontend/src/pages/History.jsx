@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   deleteHistory,
   getHistory,
   listHistory,
 } from '../services/api'
+
+const PAGE_SIZE = 20
 
 function formatDate(value) {
   if (!value) return 'Date unavailable'
@@ -25,8 +27,29 @@ function formatDate(value) {
 }
 
 function getErrorMessage(error) {
+  const detail = error?.response?.data?.detail
+
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail
+  }
+
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => {
+        if (typeof item === 'string') return item
+        return item?.msg || item?.message || ''
+      })
+      .filter(Boolean)
+
+    if (messages.length) return messages.join(' ')
+  }
+
+  if (detail && typeof detail === 'object') {
+    const message = detail.message || detail.msg
+    if (typeof message === 'string' && message.trim()) return message
+  }
+
   return (
-    error?.response?.data?.detail ||
     error?.message ||
     'Something went wrong. Please try again.'
   )
@@ -84,6 +107,7 @@ function EmptyHistory({ searching = false }) {
 
 export default function History() {
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
   const [conversations, setConversations] = useState([])
   const [total, setTotal] = useState(0)
 
@@ -95,6 +119,11 @@ export default function History() {
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [deletingId, setDeletingId] = useState(null)
+  const detailRequestRef = useRef(0)
+
+  const pageCount = Math.ceil(total / PAGE_SIZE)
+  const firstItem = total === 0 ? 0 : page * PAGE_SIZE + 1
+  const lastItem = Math.min((page + 1) * PAGE_SIZE, total)
 
   // Search and load conversations from the authenticated backend.
   useEffect(() => {
@@ -107,14 +136,31 @@ export default function History() {
       try {
         const result = await listHistory({
           search,
-          limit: 20,
-          offset: 0,
+          limit: PAGE_SIZE,
+          offset: page * PAGE_SIZE,
         })
 
         if (!active) return
 
-        setConversations(result.conversations || [])
-        setTotal(result.total || 0)
+        const nextTotal = Number.isFinite(result.total)
+          ? result.total
+          : 0
+
+        setConversations(Array.isArray(result.conversations)
+          ? result.conversations
+          : [])
+        setTotal(nextTotal)
+
+        // If the last item on a page was deleted, return to the
+        // previous valid page instead of leaving an empty page open.
+        const lastValidPage = Math.max(
+          0,
+          Math.ceil(nextTotal / PAGE_SIZE) - 1,
+        )
+
+        if (page > lastValidPage) {
+          setPage(lastValidPage)
+        }
       } catch (requestError) {
         if (!active) return
 
@@ -132,21 +178,38 @@ export default function History() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [search, refreshKey])
+  }, [search, page, refreshKey])
 
   async function handleOpenConversation(conversationId) {
+    const requestId = detailRequestRef.current + 1
+    detailRequestRef.current = requestId
+
     setSelectedConversation(null)
     setDetailError('')
     setDetailLoading(true)
 
     try {
       const result = await getHistory(conversationId)
+
+      if (detailRequestRef.current !== requestId) return
+
       setSelectedConversation(result)
     } catch (requestError) {
+      if (detailRequestRef.current !== requestId) return
+
       setDetailError(getErrorMessage(requestError))
     } finally {
-      setDetailLoading(false)
+      if (detailRequestRef.current === requestId) {
+        setDetailLoading(false)
+      }
     }
+  }
+
+  function handleCloseConversation() {
+    detailRequestRef.current += 1
+    setSelectedConversation(null)
+    setDetailError('')
+    setDetailLoading(false)
   }
 
   async function handleDeleteConversation(conversationId) {
@@ -163,7 +226,7 @@ export default function History() {
       await deleteHistory(conversationId)
 
       if (selectedConversation?.id === conversationId) {
-        setSelectedConversation(null)
+        handleCloseConversation()
       }
 
       setRefreshKey((current) => current + 1)
@@ -172,6 +235,11 @@ export default function History() {
     } finally {
       setDeletingId(null)
     }
+  }
+
+  function handleSearchChange(event) {
+    setSearch(event.target.value.slice(0, 100))
+    setPage(0)
   }
 
   return (
@@ -203,7 +271,8 @@ export default function History() {
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={handleSearchChange}
+            maxLength={100}
             placeholder="Search conversations..."
             aria-label="Search conversations"
           />
@@ -211,7 +280,10 @@ export default function History() {
           {search && (
             <button
               type="button"
-              onClick={() => setSearch('')}
+              onClick={() => {
+                setSearch('')
+                setPage(0)
+              }}
               aria-label="Clear search"
             >
               ×
@@ -219,7 +291,7 @@ export default function History() {
           )}
         </label>
 
-        <span className="history-api-total">
+        <span className="history-api-total" aria-live="polite">
           {total} {total === 1 ? 'conversation' : 'conversations'}
         </span>
       </section>
@@ -286,6 +358,34 @@ export default function History() {
               </article>
             ))
           )}
+
+          {!loading && pageCount > 1 && (
+            <nav className="history-api-pagination" aria-label="History pages">
+              <span>
+                Showing {firstItem}–{lastItem} of {total}
+              </span>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                  disabled={page === 0}
+                >
+                  Previous
+                </button>
+
+                <span>Page {page + 1} of {pageCount}</span>
+
+                <button
+                  type="button"
+                  onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+                  disabled={page >= pageCount - 1}
+                >
+                  Next
+                </button>
+              </div>
+            </nav>
+          )}
         </div>
 
         {(detailLoading || detailError || selectedConversation) && (
@@ -312,7 +412,7 @@ export default function History() {
 
                   <button
                     type="button"
-                    onClick={() => setSelectedConversation(null)}
+                    onClick={handleCloseConversation}
                     aria-label="Close conversation"
                     className="history-api-close"
                   >
