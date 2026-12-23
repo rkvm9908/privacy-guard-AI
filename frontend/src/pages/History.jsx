@@ -209,8 +209,28 @@ export default function History() {
   }, [])
 
   useEffect(() => {
-    if (!loading && requestedConversationId && !selectedConversation && conversations.some((item) => item.id === requestedConversationId)) {
-      handleOpenConversation(requestedConversationId)
+    if (
+      loading ||
+      !requestedConversationId ||
+      selectedConversation ||
+      !conversations.some((item) => item.id === requestedConversationId)
+    ) {
+      return undefined
+    }
+
+    // Defer the async detail request outside the effect's synchronous
+    // execution so opening a deep-linked conversation doesn't cause a
+    // cascading state update during the effect itself.
+    let cancelled = false
+    const task = window.setTimeout(() => {
+      if (!cancelled) {
+        handleOpenConversation(requestedConversationId)
+      }
+    }, 0)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(task)
     }
   }, [loading, requestedConversationId, conversations, selectedConversation, handleOpenConversation])
 
