@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   deleteHistory,
@@ -121,6 +121,25 @@ export default function History() {
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [deletingId, setDeletingId] = useState(null)
+
+  // Reference to the conversation detail panel
+  const detailRef = useRef(null)
+
+  // Automatically target the conversation panel on mobile
+  useEffect(() => {
+    if (!selected || detailLoading || !detailRef.current) return
+
+    const isMobile = window.matchMedia('(max-width: 768px)').matches
+
+    if (isMobile) {
+      requestAnimationFrame(() => {
+        detailRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        })
+      })
+    }
+  }, [selected, detailLoading])
 
   useEffect(() => {
     let active = true
@@ -351,7 +370,11 @@ export default function History() {
         </div>
 
         {(detailLoading || detailError || selected) && (
-          <aside className="history-detail">
+          <aside
+            className="history-detail"
+            ref={detailRef}
+            style={{ scrollMarginTop: '90px' }}
+          >
             {detailLoading ? (
               <LoadingState />
             ) : detailError ? (
