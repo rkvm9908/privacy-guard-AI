@@ -36,6 +36,7 @@ function Icon({ name, size = 19 }) {
     shield: <><path d="M12 2.8 20 6v5.5c0 5-3.3 8.4-8 10.2-4.7-1.8-8-5.2-8-10.2V6l8-3.2Z" /><path d="m8.5 12.1 2.2 2.2 4.8-5" /></>,
     menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
     close: <><path d="m6 6 12 12M18 6 6 18" /></>,
+    arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
   }
 
   return (
@@ -81,7 +82,7 @@ export default function AppLayout() {
     if (!menuOpen) return undefined
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setMenuOpen(false)
+      if (event.key === 'Escape') closeMenu()
     }
 
     document.addEventListener('keydown', handleKeyDown)
@@ -151,15 +152,15 @@ export default function AppLayout() {
         <div className="sidebar-spacer" />
 
         <div className="sidebar-footer-group">
-          <div className="sidebar-privacy-card">
+        <div className="sidebar-privacy-card">
           <div className="privacy-card-orb"><Icon name="shield" size={20} /></div>
           <span className="privacy-card-kicker">PRIVACY, FIRST</span>
           <strong>Your data deserves<br />a safer space.</strong>
           <p>Detection and redaction controls are being connected to the backend.</p>
           <span className="privacy-card-status"><i /> Integration in progress</span>
-          </div>
+        </div>
 
-          <div className="sidebar-account">
+        <div className="sidebar-account">
           <Link to="/settings" className="account-profile-link" onClick={closeMenu} aria-label="Open account settings">
             <span className="account-avatar">{initial}</span>
             <span className="account-details">
@@ -168,9 +169,9 @@ export default function AppLayout() {
             </span>
           </Link>
           <LogoutButton />
-          </div>
+        </div>
 
-          <div className="sidebar-version">PRIVACYGUARD AI <span>·</span> V1.0</div>
+        <div className="sidebar-version">PRIVACYGUARD AI <span>·</span> V1.0</div>
         </div>
       </aside>
 

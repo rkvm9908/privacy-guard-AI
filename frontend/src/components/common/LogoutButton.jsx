@@ -38,20 +38,8 @@ export default function LogoutButton() {
           <span className="logout-spinner" aria-hidden="true" />
         ) : (
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-            <path
-              d="M10 17l5-5-5-5M15 12H3"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M12 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <path d="M10 17l5-5-5-5M15 12H3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}
       </button>
