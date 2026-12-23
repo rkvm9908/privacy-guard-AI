@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import MessageContent from '../components/MessageContent'
 import {
   deleteHistory,
   getHistory,
@@ -106,6 +107,8 @@ function EmptyHistory({ searching = false }) {
 }
 
 export default function History() {
+  const [searchParams] = useSearchParams()
+  const requestedConversationId = searchParams.get('conversation_id')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
   const [conversations, setConversations] = useState([])
@@ -121,7 +124,7 @@ export default function History() {
   const [deletingId, setDeletingId] = useState(null)
   const detailRequestRef = useRef(0)
 
-  const pageCount = Math.ceil(total / PAGE_SIZE)
+  useEffect(() => {\n    if (!loading && requestedConversationId && !selectedConversation && conversations.some((item) => item.id === requestedConversationId)) {\n      handleOpenConversation(requestedConversationId)\n    }\n  }, [loading, requestedConversationId, conversations, selectedConversation])\n\n  const pageCount = Math.ceil(total / PAGE_SIZE)
   const firstItem = total === 0 ? 0 : page * PAGE_SIZE + 1
   const lastItem = Math.min((page + 1) * PAGE_SIZE, total)
 
@@ -353,7 +356,7 @@ export default function History() {
                   aria-label={`Delete ${conversation.title}`}
                   title="Delete conversation"
                 >
-                  {deletingId === conversation.id ? '…' : '×'}
+                  {deletingId === conversation.id ? '…' : <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                 </button>
               </article>
             ))
@@ -431,7 +434,7 @@ export default function History() {
                           {message.role === 'assistant' ? 'AI' : 'YOU'}
                         </span>
 
-                        <p>{message.content}</p>
+                        <MessageContent content={message.content} />
 
                         <time dateTime={message.created_at}>
                           {formatDate(message.created_at)}
