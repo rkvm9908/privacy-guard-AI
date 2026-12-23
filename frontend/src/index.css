@@ -953,3 +953,139 @@ button:disabled { cursor:not-allowed; opacity:.48; }
   .dashboard-clean .dashboard-bottom-banner { flex-wrap:wrap; }
   .dashboard-clean .dashboard-bottom-banner > a { width:100%; margin:2px 0 0 49px; }
 }
+
+
+/* Final alignment and contrast pass */
+@media (min-width: 761px) and (max-width: 1120px) {
+  .app-shell { grid-template-columns: 258px minmax(0,1fr); }
+  .app-sidebar { width:258px; }
+  .main-area { margin-left:0; }
+}
+.sidebar-footer-group { display:flex; flex-direction:column; gap:0; margin-top:auto; min-width:0; }
+.sidebar-account { min-height:62px; gap:9px; padding:12px 1px 10px; align-items:center; }
+.sidebar-account .account-avatar { width:30px; height:30px; }
+.sidebar-account .account-details { align-self:center; }
+.sidebar-account .account-details strong { display:block; max-width:100%; line-height:1.35; }
+.sidebar-account .account-details span { line-height:1.3; }
+.logout-control { display:flex; align-items:center; justify-content:center; width:34px; height:34px; margin:0; flex:0 0 34px; }
+.logout-control .logout-button {
+  display:grid; place-items:center; width:32px; height:32px; min-width:32px;
+  margin:0; padding:0; color:#d5e2d7; background:#1c2b22;
+  border:1px solid #405445; border-radius:10px; font-size:0;
+}
+.logout-control .logout-button svg { width:15px; height:15px; }
+.logout-control .logout-button:hover { color:#ffb8ae; background:#33251f; border-color:#795044; }
+.sidebar-privacy-card { position:relative; overflow:hidden; min-height:94px; padding:13px 14px 12px 58px; }
+.sidebar-privacy-card .privacy-card-orb {
+  position:absolute; left:13px; top:14px; display:grid; place-items:center;
+  width:34px; height:34px; color:#d6f59b; background:#2b402e;
+  border:1px solid rgba(200,243,106,.17); border-radius:10px;
+}
+.sidebar-privacy-card .privacy-card-kicker { display:block; margin-bottom:5px; }
+.sidebar-privacy-card strong { display:block; font-size:11px; line-height:1.4; }
+.sidebar-privacy-card p { margin:5px 0 0; font-size:9px; line-height:1.5; }
+.sidebar-privacy-card .privacy-card-status { display:flex; align-items:center; gap:6px; margin-top:7px; font-size:8px; }
+.brand-symbol {
+  color:#142017!important; background:#c8f36a!important;
+  border:1px solid rgba(232,255,193,.55);
+}
+.brand-symbol svg { color:#142017!important; stroke:#142017!important; }
+.brand-name { color:#f4f8f3!important; white-space:nowrap; }
+.mobile-menu-trigger {
+  color:#e8f1e8!important; background:#1b2a21!important;
+  border:1px solid #3a4b3d!important; border-radius:10px!important;
+}
+.mobile-menu-trigger:hover { color:#d6f59b!important; background:#26382b!important; }
+.mobile-sidebar-close { color:#e8f1e8!important; background:#1b2a21!important; border:1px solid #344638!important; border-radius:9px; }
+.dashboard-clean .dashboard-view-link {
+  color:#d8f59e!important; background:#26372a!important;
+  border:1px solid #526b43!important; box-shadow:0 3px 12px rgba(0,0,0,.14);
+}
+.dashboard-clean .dashboard-view-link:hover {
+  color:#142017!important; background:#c8f36a!important; border-color:#c8f36a!important;
+}
+.dashboard-clean .dashboard-view-link span { color:inherit; }
+
+/* Animated Google-only sign-in */
+.google-only-login {
+  isolation:isolate; min-height:100svh; padding:28px 18px;
+  color:#edf5ed; background:
+    radial-gradient(ellipse at 50% 15%,rgba(76,123,78,.17),transparent 43%),
+    linear-gradient(145deg,#0a120e 0%,#101b14 48%,#0b1510 100%);
+}
+.login-atmosphere { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+.login-glow { position:absolute; width:380px; height:380px; border-radius:50%; filter:blur(75px); opacity:.14; }
+.login-glow-one { top:-180px; left:-100px; background:#9bd75b; animation:login-glow-drift 12s ease-in-out infinite alternate; }
+.login-glow-two { right:-150px; bottom:-190px; background:#3c9871; animation:login-glow-drift 15s ease-in-out infinite alternate-reverse; }
+.login-orbit { position:absolute; left:50%; top:50%; border:1px solid rgba(200,243,106,.075); border-radius:50%; transform:translate(-50%,-50%); }
+.login-orbit-one { width:min(92vw,900px); aspect-ratio:1; animation:login-orbit 65s linear infinite; }
+.login-orbit-two { width:min(72vw,680px); aspect-ratio:1; border-style:dashed; animation:login-orbit 90s linear infinite reverse; }
+.login-orbit-three { width:min(48vw,450px); aspect-ratio:1; border-color:rgba(102,185,162,.10); }
+.login-particle { position:absolute; width:5px; height:5px; border-radius:50%; background:#c8f36a; box-shadow:0 0 16px rgba(200,243,106,.8); animation:login-particle-float 6s ease-in-out infinite; }
+.particle-one { top:22%; left:18%; }
+.particle-two { top:68%; right:17%; animation-delay:-2s; }
+.particle-three { top:38%; right:27%; width:3px; height:3px; animation-delay:-4s; }
+.google-login-card {
+  position:relative; width:min(100%,470px); padding:34px 38px 24px;
+  overflow:hidden; background:linear-gradient(155deg,rgba(27,43,33,.97),rgba(17,28,21,.98));
+  border:1px solid rgba(193,232,151,.19); border-radius:25px;
+  box-shadow:0 35px 100px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.045);
+  animation:login-card-enter .7s cubic-bezier(.2,.75,.2,1) both;
+}
+.google-login-card::before { content:""; position:absolute; inset:0 18% auto; height:1px; background:linear-gradient(90deg,transparent,rgba(200,243,106,.55),transparent); }
+.google-login-brand { display:flex; align-items:center; gap:11px; color:#f2f7ef; text-decoration:none; font:800 16px/1 'Manrope',sans-serif; letter-spacing:-.5px; }
+.google-login-brand strong { margin-left:4px; color:#c8f36a; font:700 9px 'DM Mono',monospace; letter-spacing:1px; }
+.google-login-brand-mark { display:grid; place-items:center; width:39px; height:39px; color:#c8f36a; background:rgba(200,243,106,.10); border:1px solid rgba(200,243,106,.2); border-radius:12px; }
+.google-login-brand-mark svg { width:24px; height:27px; }
+.google-login-visual { position:relative; display:grid; place-items:center; width:152px; height:142px; margin:25px auto 19px; }
+.google-login-visual-ring { position:absolute; border:1px solid rgba(200,243,106,.15); border-radius:50%; }
+.google-login-visual .ring-a { inset:4px 10px; animation:login-ring-pulse 4s ease-in-out infinite; }
+.google-login-visual .ring-b { inset:-5px 0; border-style:dashed; animation:login-orbit 32s linear infinite; }
+.google-login-shield { display:grid; place-items:center; width:91px; height:102px; color:#c8f36a; filter:drop-shadow(0 0 24px rgba(200,243,106,.18)); animation:login-shield-float 5s ease-in-out infinite; }
+.google-login-shield svg { width:100%; height:100%; }
+.visual-orbit-dot { position:absolute; top:18px; right:20px; width:7px; height:7px; background:#c8f36a; border-radius:50%; box-shadow:0 0 15px #c8f36a; }
+.google-login-heading { text-align:center; }
+.google-login-heading .login-eyebrow { display:inline-flex; align-items:center; gap:7px; color:#a9c68d; font:700 9px 'DM Mono',monospace; letter-spacing:1.4px; }
+.google-login-heading .login-eyebrow i { width:6px; height:6px; background:#c8f36a; border-radius:50%; box-shadow:0 0 9px rgba(200,243,106,.65); }
+.google-login-heading h1 { margin:13px 0 9px; color:#f0f6ef; font:800 clamp(29px,7vw,36px)/1.12 'Manrope',sans-serif; letter-spacing:-1.5px; }
+.google-login-heading h1 span { color:#b9dc8d; }
+.google-login-heading p { margin:0; color:#9aaca0; font-size:12px; line-height:1.7; }
+.google-login-card .auth-error,.google-login-card .auth-success { margin:17px 0 0; padding:11px 13px; border-radius:10px; font-size:11px; }
+.google-login-card .auth-error { color:#ffc2b8; background:rgba(112,43,35,.22); border:1px solid rgba(255,143,126,.23); }
+.google-login-card .auth-success { color:#d5edb5; background:rgba(85,128,58,.16); border:1px solid rgba(183,224,135,.2); }
+.google-login-button-premium {
+  position:relative; display:flex; align-items:center; justify-content:center; gap:12px;
+  width:100%; min-height:56px; margin-top:25px; padding:0 17px;
+  color:#192219!important; background:#f8faf7!important; border:1px solid #fff!important;
+  border-radius:13px!important; font-size:13px!important; font-weight:750!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.2); transition:transform .2s ease,box-shadow .2s ease,background .2s ease!important;
+}
+.google-login-button-premium:hover:not(:disabled) { transform:translateY(-2px); background:#fff!important; box-shadow:0 13px 30px rgba(0,0,0,.28),0 0 0 4px rgba(200,243,106,.08); }
+.google-login-button-premium:active:not(:disabled) { transform:translateY(0) scale(.99); }
+.google-login-button-premium:disabled { opacity:.72; cursor:wait; }
+.google-original-logo { display:block; width:21px; height:21px; flex:0 0 21px; }
+.google-button-arrow { margin-left:auto; color:#536653; font-size:17px; }
+.google-button-spinner { width:19px; height:19px; border:2px solid #9db18d; border-top-color:#253b27; border-radius:50%; animation:spin .7s linear infinite; }
+.google-login-assurance { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:18px; color:#8fa294; font-size:10px; }
+.assurance-shield { display:grid; place-items:center; width:17px; height:17px; color:#c8f36a; background:rgba(200,243,106,.10); border-radius:50%; font-size:10px; }
+.google-login-footnote { max-width:340px; margin:20px auto 0; color:#718478; font-size:9px; line-height:1.65; text-align:center; }
+.google-login-footer { display:flex; justify-content:space-between; gap:10px; margin-top:23px; padding-top:15px; color:#6f8375; border-top:1px solid rgba(255,255,255,.08); font:8px 'DM Mono',monospace; letter-spacing:.8px; }
+@keyframes login-card-enter { from { opacity:0; transform:translateY(18px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes login-glow-drift { from { transform:translate3d(0,0,0) scale(.92); } to { transform:translate3d(35px,24px,0) scale(1.12); } }
+@keyframes login-orbit { to { transform:translate(-50%,-50%) rotate(360deg); } }
+@keyframes login-ring-pulse { 0%,100% { opacity:.55; transform:scale(.97); } 50% { opacity:1; transform:scale(1.035); } }
+@keyframes login-shield-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-7px); } }
+@keyframes login-particle-float { 0%,100% { transform:translateY(0); opacity:.45; } 50% { transform:translateY(-17px); opacity:1; } }
+@media (max-width:520px) {
+  .google-only-login { padding:18px 14px; }
+  .google-login-card { padding:27px 22px 20px; border-radius:21px; }
+  .google-login-visual { width:128px; height:120px; margin:18px auto 15px; }
+  .google-login-shield { width:78px; height:88px; }
+  .google-login-heading h1 { font-size:30px; }
+  .google-login-heading p { font-size:11px; }
+  .google-login-button-premium { min-height:54px; margin-top:21px; }
+  .google-login-footer { font-size:7px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .google-login-card,.login-glow,.login-orbit,.login-particle,.google-login-visual-ring,.google-login-shield { animation:none!important; }
+}
