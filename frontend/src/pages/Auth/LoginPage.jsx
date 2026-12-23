@@ -4,29 +4,6 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import '../../styles/login.css'
 
-function GoogleMark() {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"
-      />
-      <path
-        fill="#34A853"
-        d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.5 18.7 11.9 24 11.9Z"
-      />
-    </svg>
-  )
-}
-
 function ShieldIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -47,21 +24,32 @@ function ShieldIcon() {
   )
 }
 
-function FloatingCard({ className, children }) {
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z" />
+      <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z" />
+      <path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z" />
+      <path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.5 18.7 11.9 24 11.9Z" />
+    </svg>
+  )
+}
+
+function FloatingCard({ className, icon, title, subtitle }) {
   return (
     <div className={`lg-float-card ${className}`}>
-      {children}
+      <span className="lg-float-icon">{icon}</span>
+      <div>
+        <strong>{title}</strong>
+        <small>{subtitle}</small>
+      </div>
+      <span className="lg-check">✓</span>
     </div>
   )
 }
 
 export default function LoginPage() {
-  const {
-    signInWithGoogle,
-    isAuthenticated,
-    isConfigured,
-  } = useAuth()
-
+  const { signInWithGoogle, isAuthenticated, isConfigured } = useAuth()
   const location = useLocation()
 
   const [error, setError] = useState('')
@@ -86,23 +74,19 @@ export default function LoginPage() {
     setError('')
 
     if (!isConfigured) {
-      setError(
-        'Supabase configuration is missing. Please check your environment variables.'
-      )
+      setError('Supabase configuration is missing. Please check your environment variables.')
       return
     }
 
     setLoading(true)
 
     try {
-      const { error: authError } =
-        await signInWithGoogle(destination)
-
+      const { error: authError } = await signInWithGoogle(destination)
       if (authError) throw authError
     } catch (requestError) {
       setError(
         requestError?.message ||
-          'Unable to connect with Google. Please try again.'
+        'Unable to connect with Google. Please try again.'
       )
       setLoading(false)
     }
@@ -110,21 +94,17 @@ export default function LoginPage() {
 
   return (
     <main className="lg">
-      <div className="lg-background">
+      <div className="lg-background" aria-hidden="true">
+        <div className="lg-grid" />
         <div className="lg-glow lg-glow-one" />
         <div className="lg-glow lg-glow-two" />
-        <div className="lg-grid" />
+        <div className="lg-glow lg-glow-three" />
       </div>
 
       <section className="lg-left">
         <header className="lg-brand">
-          <span className="lg-brand-logo">
-            <ShieldIcon />
-          </span>
-
-          <span>
-            PrivacyGuard<span className="lg-brand-highlight">AI</span>
-          </span>
+          <span className="lg-brand-logo"><ShieldIcon /></span>
+          <span>PrivacyGuard<span className="lg-brand-highlight">AI</span></span>
         </header>
 
         <div className="lg-hero">
@@ -148,29 +128,26 @@ export default function LoginPage() {
           <div className="lg-visual">
             <div className="lg-orbit lg-orbit-one" />
             <div className="lg-orbit lg-orbit-two" />
+            <div className="lg-orbit lg-orbit-three" />
 
             <div className="lg-core">
               <ShieldIcon />
               <span>PRIVATE</span>
             </div>
 
-            <FloatingCard className="lg-float-one">
-              <span className="lg-float-icon">✉</span>
-              <div>
-                <strong>Email detected</strong>
-                <small>Personal information</small>
-              </div>
-              <span className="lg-check">✓</span>
-            </FloatingCard>
+            <FloatingCard
+              className="lg-float-one"
+              icon="✉"
+              title="Email detected"
+              subtitle="Personal information"
+            />
 
-            <FloatingCard className="lg-float-two">
-              <span className="lg-float-icon">⌕</span>
-              <div>
-                <strong>Information protected</strong>
-                <small>Redaction complete</small>
-              </div>
-              <span className="lg-check">✓</span>
-            </FloatingCard>
+            <FloatingCard
+              className="lg-float-two"
+              icon="⌕"
+              title="Information protected"
+              subtitle="Redaction complete"
+            />
 
             <span className="lg-particle lg-particle-one" />
             <span className="lg-particle lg-particle-two" />
@@ -178,20 +155,9 @@ export default function LoginPage() {
           </div>
 
           <div className="lg-features">
-            <div>
-              <span className="lg-feature-icon">✦</span>
-              <span>Smart PII Detection</span>
-            </div>
-
-            <div>
-              <span className="lg-feature-icon">◈</span>
-              <span>Privacy-first AI</span>
-            </div>
-
-            <div>
-              <span className="lg-feature-icon">✓</span>
-              <span>Secure Access</span>
-            </div>
+            <div><span>✦</span> Smart PII Detection</div>
+            <div><span>◈</span> Privacy-first AI</div>
+            <div><span>✓</span> Secure Access</div>
           </div>
         </div>
 
@@ -202,18 +168,13 @@ export default function LoginPage() {
 
       <section className="lg-right">
         <div className="lg-mobile-brand">
-          <span className="lg-brand-logo">
-            <ShieldIcon />
-          </span>
-          PrivacyGuard<span className="lg-brand-highlight">AI</span>
+          <span className="lg-brand-logo"><ShieldIcon /></span>
+          <span>PrivacyGuard<span className="lg-brand-highlight">AI</span></span>
         </div>
 
         <div className="lg-login-card">
           <div className="lg-card-top">
-            <div className="lg-card-icon">
-              <ShieldIcon />
-            </div>
-
+            <div className="lg-card-icon"><ShieldIcon /></div>
             <span className="lg-card-status">
               <span className="lg-live-dot" />
               SECURE LOGIN
@@ -222,16 +183,13 @@ export default function LoginPage() {
 
           <div className="lg-heading">
             <span className="lg-eyebrow">WELCOME TO PRIVACYGUARD</span>
-
             <h2>Let's get you in.</h2>
-
-            <p>
-              Sign in securely and access your private AI workspace.
-            </p>
+            <p>Sign in securely and access your private AI workspace.</p>
           </div>
 
           {error && (
             <div className="lg-error" role="alert">
+              <span>!</span>
               {error}
             </div>
           )}
@@ -252,7 +210,7 @@ export default function LoginPage() {
               <>
                 <GoogleMark />
                 <span>Continue with Google</span>
-                <span className="lg-button-arrow">→</span>
+                <span className="lg-button-arrow">↗</span>
               </>
             )}
           </button>
@@ -264,10 +222,7 @@ export default function LoginPage() {
           </div>
 
           <div className="lg-trust">
-            <div className="lg-trust-icon">
-              <ShieldIcon />
-            </div>
-
+            <div className="lg-trust-icon"><ShieldIcon /></div>
             <div>
               <strong>Secure authentication</strong>
               <p>
@@ -278,14 +233,13 @@ export default function LoginPage() {
           </div>
 
           <div className="lg-bottom-note">
-            By continuing, you agree to use PrivacyGuard AI
-            responsibly.
+            By continuing, you agree to use PrivacyGuard AI responsibly.
           </div>
         </div>
 
         <footer className="lg-right-footer">
           <span>PrivacyGuard AI</span>
-          <span>·</span>
+          <span className="lg-footer-dot">·</span>
           <span>Privacy by design</span>
         </footer>
       </section>
