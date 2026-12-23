@@ -1,7 +1,36 @@
 import { useState } from 'react'
 
+const chatApiReady = false
+
+const suggestions = [
+  {
+    icon: '✧',
+    title: 'Learn something',
+    description: 'Explain privacy-preserving AI',
+    prompt: 'Explain how privacy-preserving AI works using a simple example.',
+  },
+  {
+    icon: '⌘',
+    title: 'Build an idea',
+    description: 'Plan a Python project',
+    prompt: 'Help me plan a small Python project with clear milestones.',
+  },
+  {
+    icon: '⌁',
+    title: 'Solve a problem',
+    description: 'Debug a React component',
+    prompt: 'Give me a step-by-step approach to debug a React component.',
+  },
+]
+
 export default function Chat() {
   const [message, setMessage] = useState('')
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    // Chat API is not implemented yet. Keep the draft local and do not
+    // imply that a message has been sent or processed.
+  }
 
   return (
     <div className="page-stack chat-page">
@@ -9,35 +38,85 @@ export default function Chat() {
         <div>
           <span className="eyebrow"><i /> PRIVATE AI WORKSPACE</span>
           <h1>What’s on your mind?</h1>
-          <p>Start with a question. Your message is intended to pass through privacy checks before AI processing.</p>
+          <p>
+            A focused space for questions, ideas and problem-solving.
+            Privacy processing must be connected before messages can be sent.
+          </p>
         </div>
-        <span className="privacy-badge"><i /> Privacy layer</span>
+        <span className="privacy-badge"><i /> Privacy layer planned</span>
       </div>
 
       <section className="chat-panel">
-        <div className="chat-topline"><span><i /> NEW CONVERSATION</span><span>Gemini AI · Provider configured on backend</span></div>
+        <div className="chat-topline">
+          <span><i /> NEW CONVERSATION</span>
+          <span>Gemini integration · Backend connection pending</span>
+        </div>
+
         <div className="chat-intro">
           <div className="chat-symbol"><span>✳</span><i /></div>
-          <span className="chat-welcome-label">HELLO, THERE</span>
+          <span className="chat-welcome-label">A CLEARER WAY TO THINK</span>
           <h2>Let’s think things through.</h2>
-          <p>Ask a question, explore an idea, or work through a problem. PrivacyGuard is designed to detect and redact supported sensitive details before external AI processing.</p>
+          <p>
+            Choose a starting point or write your own prompt. These drafts
+            remain in this page until the privacy pipeline and chat endpoint
+            are implemented and verified.
+          </p>
+
           <div className="suggestion-grid">
-            <button type="button" onClick={() => setMessage('Explain how privacy-preserving AI works using a simple example.')}> <span>✧</span><b>Learn something</b><small>Explain privacy-preserving AI</small></button>
-            <button type="button" onClick={() => setMessage('Help me plan a small Python project with clear milestones.')}> <span>⌘</span><b>Build an idea</b><small>Plan a Python project</small></button>
-            <button type="button" onClick={() => setMessage('Give me a step-by-step approach to debug a React component.')}> <span>⌁</span><b>Solve a problem</b><small>Debug a React component</small></button>
+            {suggestions.map((suggestion) => (
+              <button
+                type="button"
+                key={suggestion.title}
+                onClick={() => setMessage(suggestion.prompt)}
+              >
+                <span>{suggestion.icon}</span>
+                <b>{suggestion.title}</b>
+                <small>{suggestion.description}</small>
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="chat-notice"><span className="notice-icon">◈</span><div><strong>Your privacy matters</strong><p>Use synthetic examples during this demo. Automated detection may not catch every sensitive detail.</p></div></div>
+        <div className="chat-notice" role="note">
+          <span className="notice-icon">◈</span>
+          <div>
+            <strong>Privacy comes before sending</strong>
+            <p>
+              The chat API is not connected yet. Do not enter real personal,
+              financial, medical or confidential information.
+            </p>
+          </div>
+        </div>
 
-        <form className="chat-composer" onSubmit={(event) => event.preventDefault()}>
-          <textarea value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Message PrivacyGuard AI…" rows={3} aria-label="Write your message" />
+        <form className="chat-composer" onSubmit={handleSubmit}>
+          <textarea
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            placeholder="Write a draft message..."
+            rows={3}
+            maxLength={4000}
+            aria-label="Write your message"
+            aria-describedby="chat-composer-note"
+          />
           <div className="composer-footer">
-            <span>↳ Avoid entering real personal or confidential information.</span>
-            <button className="primary-button" type="submit" disabled={!message.trim()}>Send message <span>↑</span></button>
+            <span id="chat-composer-note">
+              {message.length}/4000 · Draft only; not sent to an AI provider.
+            </span>
+            <button
+              className="primary-button"
+              type="submit"
+              disabled={!message.trim() || !chatApiReady}
+              title="Chat sending will be enabled after the backend privacy pipeline is connected."
+            >
+              Send message <span>↑</span>
+            </button>
           </div>
         </form>
-        <p className="implementation-note">Chat API connection is pending in the implementation plan. Messages are not sent yet.</p>
+
+        <p className="implementation-note">
+          Sending is disabled until the authenticated chat endpoint, PII
+          detection, redaction and response validation are implemented.
+        </p>
       </section>
     </div>
   )
