@@ -221,6 +221,24 @@ export default function History() {
     setDetailLoading(false)
   }
 
+  useEffect(() => {
+    const isOpen = detailLoading || Boolean(detailError) || Boolean(selectedConversation)
+    if (!isOpen) return undefined
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') handleCloseConversation()
+    }
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [detailLoading, detailError, selectedConversation])
+
   async function handleDeleteConversation(conversationId) {
     const confirmed = window.confirm(
       'Delete this conversation and its saved messages? This action cannot be undone.',
@@ -398,64 +416,81 @@ export default function History() {
         </div>
 
         {(detailLoading || detailError || selectedConversation) && (
-          <aside className="history-api-detail">
-            {detailLoading ? (
-              <div className="history-api-loading">
-                <span className="history-api-spinner" />
-                <p>Opening conversation...</p>
-              </div>
-            ) : detailError ? (
-              <div className="history-api-detail-error" role="alert">
-                {detailError}
-              </div>
-            ) : selectedConversation ? (
-              <>
+          <div
+            className="history-modal-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) handleCloseConversation()
+            }}
+          >
+            <section
+              className="history-modal-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="history-modal-title"
+            >
+              <header className="history-modal-header">
                 <div className="history-api-detail-heading">
                   <div>
                     <span className="eyebrow">SAVED CONVERSATION</span>
-                    <h2>{selectedConversation.title}</h2>
-                    <p>
-                      Created {formatDate(selectedConversation.created_at)}
-                    </p>
+                    <h2 id="history-modal-title">{selectedConversation?.title || 'Conversation'}</h2>
+                    {selectedConversation?.created_at && (
+                      <p>Created {formatDate(selectedConversation.created_at)}</p>
+                    )}
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={handleCloseConversation}
-                    aria-label="Close conversation"
-                    className="history-api-close"
-                  >
-                    ×
-                  </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleCloseConversation}
+                  aria-label="Close conversation"
+                  className="history-api-close history-modal-close"
+                  autoFocus
+                >
+                  ×
+                </button>
+              </header>
 
-                <div className="history-api-messages">
-                  {selectedConversation.messages?.length ? (
-                    selectedConversation.messages.map((message) => (
-                      <article
-                        className={`history-api-message ${message.role}`}
-                        key={message.id}
-                      >
-                        <span className="history-api-message-role">
-                          {message.role === 'assistant' ? 'AI' : 'YOU'}
-                        </span>
-
-                        <MessageContent content={message.content} />
-
-                        <time dateTime={message.created_at}>
-                          {formatDate(message.created_at)}
-                        </time>
-                      </article>
-                    ))
-                  ) : (
-                    <p className="history-api-no-messages">
-                      This conversation has no saved messages.
-                    </p>
-                  )}
-                </div>
-              </>
-            ) : null}
-          </aside>
+              <div className="history-modal-body">
+                {detailLoading ? (
+                  <div className="history-api-loading">
+                    <span className="history-api-spinner" />
+                    <p>Opening conversation...</p>
+                  </div>
+                ) : detailError ? (
+                  <div className="history-api-detail-error" role="alert">
+                    {detailError}
+                  </div>
+                ) : selectedConversation ? (
+                  <div className="history-api-messages">
+                    {selectedConversation.messages?.length ? (
+                      selectedConversation.messages.map((message) => (
+                        <article
+                          className={`history-api-message ${message.role}`}
+                          key={message.id}
+                        >
+                          <span className="history-api-message-role">
+                            {message.role === 'assistant' ? 'AI' : 'YOU'}
+                          </span>
+                          <MessageContent content={message.content} />
+                          <time dateTime={message.created_at}>
+                            {formatDate(message.created_at)}
+                          </time>
+                        </article>
+                      ))
+                    ) : (
+                      <p className="history-api-no-messages">
+                        This conversation has no saved messages.
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+              <footer className="history-modal-footer">
+                <span>Only sanitized conversation content is shown.</span>
+                <button type="button" onClick={handleCloseConversation}>Close conversation</button>
+              </footer>
+            </section>
+          </div>
         )}
       </section>
 
