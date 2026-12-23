@@ -766,3 +766,47 @@ button:disabled { cursor:not-allowed; opacity:.48; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+
+/* Remaining page surfaces: history, settings and authentication */
+.history-api-error { color:#ffc0b8; background:#2a201d; border-color:#57352f; }
+.history-api-error button { color:#ffb5a9; }
+.history-api-spinner { border-color:#344638; border-top-color:var(--mint); }
+.history-api-loading p,.history-api-total,.history-api-footnote { color:#9aaba0; }
+.history-api-empty-icon { color:#c4e98a; background:#26382a; }
+.history-api-empty h2 { color:#e6eee6; }
+.history-api-empty p { color:#9aaba0; }
+.history-api-delete { color:#ffb4aa; background:#2a211e; border-color:#563b34; }
+.history-api-delete:hover { color:#ffe0db; background:#3a2823; border-color:#8a5044; }
+.history-api-detail-heading h2 { color:#eaf2e9; }
+.history-api-detail-heading p,.history-api-message time { color:#8fa197; }
+.history-api-message { color:#dce8dd; background:#202c24; border-color:#304036; }
+.history-api-message p { color:#dce8dd; }
+.history-api-close { color:#c1cec3; background:#25332a; border-color:#394a3c; }
+.settings-section-heading h2 { color:#e8f0e8; }
+.settings-section-heading p { color:#99a99e; }
+.settings-card { background:#18231d; border-color:#2a3930; }
+.settings-row { border-bottom-color:#2b3930; }
+.settings-icon { color:#c4e98a; background:#26382a; }
+.settings-row-copy h3 { color:#e1ebe1; }
+.settings-row-copy p { color:#9aaba0; }
+.settings-status { color:#c6e59c; background:#2a3928; }
+.settings-profile-card h2 { color:#eaf2e9; }
+.settings-profile-card p { color:#9aaba0; }
+.settings-profile-avatar { color:#e0f1cf; background:#304733; }
+.settings-notice { color:#bdcdbd; background:#202d24; border-color:#344638; }
+.settings-notice p { color:#a4b3a7; }
+.auth-page,.login-page { color:#e8eee9; background:#101714; }
+.auth-card { color:#e8eee9; background:#18231d; border-color:#2a3930; box-shadow:0 24px 70px rgba(0,0,0,.28); }
+.auth-brand,.login-logo,.mobile-login-logo { color:#edf4ed; }
+.auth-heading h1,.login-heading h1 { color:#edf4ed; }
+.auth-heading p,.login-heading p,.auth-footer,.login-footer { color:#9aaba0; }
+.auth-card label,.login-card label { color:#cbd8cd; }
+.auth-card input,.login-card input { color:#eaf2e9; background:#111a15; border-color:#344338; }
+.auth-card input::placeholder,.login-card input::placeholder { color:#788a7e; }
+.auth-divider { color:#84968a; }
+.auth-divider::before,.auth-divider::after { background:#304036; }
+.auth-secondary-button,.google-button { color:#dce8dd; background:#202c24; border-color:#344338; }
+.auth-secondary-button:hover,.google-button:hover { background:#29382d; border-color:#536b4c; }
+.auth-link,.login-link { color:#c8ef8e; }
+.auth-error,.login-error { color:#ffc0b8; background:#2a201d; border-color:#57352f; }
