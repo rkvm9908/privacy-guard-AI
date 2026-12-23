@@ -20,7 +20,6 @@ export default function Login() {
   const [oauthLoading, setOauthLoading] = useState(false)
 
   const successMessage = location.state?.message
-
   const requestedPath = location.state?.from?.pathname
   const destination =
     typeof requestedPath === 'string' &&
@@ -45,16 +44,11 @@ export default function Login() {
     setLoading(true)
 
     try {
-      const { error: authError } = await login(
-        email.trim(),
-        password
-      )
-
+      const { error: authError } = await login(email.trim(), password)
       if (authError) throw authError
-
       navigate(destination, { replace: true })
-    } catch (err) {
-      setError(err.message || 'Unable to sign in. Please try again.')
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to sign in. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -71,9 +65,10 @@ export default function Login() {
     setOauthLoading(true)
 
     try {
-      await signInWithGoogle(destination)
-    } catch (err) {
-      setError(err.message || 'Google sign-in failed. Please try again.')
+      const { error: authError } = await signInWithGoogle(destination)
+      if (authError) throw authError
+    } catch (requestError) {
+      setError(requestError.message || 'Google sign-in failed. Please try again.')
       setOauthLoading(false)
     }
   }
@@ -82,14 +77,14 @@ export default function Login() {
     <main className="auth-page">
       <section className="auth-card">
         <Link to="/" className="auth-brand">
-          <span className="brand-mark">P</span>
+          <span className="brand-mark" aria-hidden="true">P</span>
           <span>PrivacyGuard <strong>AI</strong></span>
         </Link>
 
         <div className="auth-heading">
           <span className="auth-eyebrow">WELCOME BACK</span>
           <h1>Sign in to your account</h1>
-          <p>Continue your conversations with privacy protection.</p>
+          <p>Continue your conversations in your privacy-focused workspace.</p>
         </div>
 
         {successMessage && (
@@ -132,13 +127,11 @@ export default function Login() {
             className="auth-submit"
             disabled={loading || oauthLoading}
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 
-        <div className="auth-divider">
-          <span>OR</span>
-        </div>
+        <div className="auth-divider"><span>OR</span></div>
 
         <button
           type="button"
@@ -146,7 +139,7 @@ export default function Login() {
           onClick={handleGoogleLogin}
           disabled={loading || oauthLoading}
         >
-          {oauthLoading ? 'Connecting...' : 'Continue with Google'}
+          {oauthLoading ? 'Connecting to Google...' : 'Continue with Google'}
         </button>
 
         <p className="auth-switch">
@@ -154,7 +147,7 @@ export default function Login() {
         </p>
 
         <div className="auth-security-note">
-          <span>🔒</span>
+          <span aria-hidden="true">🔒</span>
           Your account is protected by Supabase Authentication.
         </div>
       </section>
