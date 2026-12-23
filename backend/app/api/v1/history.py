@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from app.core.dependencies import get_current_user
-from app.database.supabase import get_supabase_admin_client
+from app.database.supabase import get_supabase_client
 
 
 logger = logging.getLogger(__name__)
@@ -59,7 +59,7 @@ def _list_conversations(
     offset: int,
     search: str | None,
 ) -> tuple[list[dict[str, Any]], int]:
-    client = get_supabase_admin_client()
+    client = get_supabase_client()
 
     query = (
         client.table("conversations")
@@ -99,7 +99,7 @@ def _get_conversation(
     user_id: str,
     conversation_id: str,
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    client = get_supabase_admin_client()
+    client = get_supabase_client()
 
     # Ownership is checked before retrieving messages.
     conversation_response = (
@@ -132,7 +132,7 @@ def _delete_conversation(
     user_id: str,
     conversation_id: str,
 ) -> bool:
-    client = get_supabase_admin_client()
+    client = get_supabase_client()
 
     response = (
         client.table("conversations")
