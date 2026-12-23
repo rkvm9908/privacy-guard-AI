@@ -12,16 +12,9 @@ import Settings from './pages/Settings'
 export default function App() {
   return (
     <Routes>
-      {/* Public route */}
+      {/* Public routes */}
       <Route path="/login" element={<Login />} />
 
-      {/* Old registration URL redirects to login */}
-      <Route
-        path="/register"
-        element={<Navigate to="/login" replace />}
-      />
-
-      {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route

@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.history import router as history_router
 from app.api.v1.privacy import router as privacy_router
 
 
@@ -8,3 +9,4 @@ api_router = APIRouter(prefix="/api/v1")
 
 api_router.include_router(auth_router)
 api_router.include_router(privacy_router)
+api_router.include_router(history_router)
