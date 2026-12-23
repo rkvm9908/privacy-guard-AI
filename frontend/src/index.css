@@ -6146,9 +6146,7 @@ button:disabled {
     width:21px!important;
     height:21px!important;
   }
-  .login-access-divider, .login-access-benefits, .login-access-footer {
-    display:none!important;
-  }
+
   .login-access-content .auth-error, .login-access-content .auth-success {
     margin:12px 0 0!important;
   }
