@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class RecentPrivacyActivity(BaseModel):
+    conversation_id: str | None = None
     created_at: datetime
     detection_count: int = Field(ge=0)
     redaction_count: int = Field(ge=0)
