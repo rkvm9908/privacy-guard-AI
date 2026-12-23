@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import LogoutButton from '../common/LogoutButton'
 import { useAuth } from '../../context/useAuth'
 
@@ -161,11 +161,13 @@ export default function AppLayout() {
         </div>
 
         <div className="sidebar-account">
-          <div className="account-avatar">{initial}</div>
-          <div className="account-details">
-            <strong title={email}>{email}</strong>
-            <span>Personal account</span>
-          </div>
+          <Link to="/settings" className="account-profile-link" onClick={closeMenu} aria-label="Open account settings">
+            <span className="account-avatar">{initial}</span>
+            <span className="account-details">
+              <strong title={email}>{email}</strong>
+              <span>Personal account · Settings</span>
+            </span>
+          </Link>
           <LogoutButton />
         </div>
 
@@ -195,7 +197,7 @@ export default function AppLayout() {
           <div className="topbar-trailing">
             <span className="topbar-environment"><i /> Workspace active</span>
             <span className="topbar-divider" />
-            <div className="topbar-user" title={email}>{initial}</div>
+            <Link to="/settings" className="topbar-user" title="Open account settings" aria-label="Open account settings">{initial}</Link>
           </div>
         </header>
 
