@@ -187,3 +187,105 @@ def test_no_pii_preserves_text():
 
     assert result["sanitized_text"] == text
     assert result["redaction_count"] == 0
+
+
+def test_unicode_and_emoji_redaction():
+    text = "Hello 😊 contact test@example.com नमस्तே!"
+
+    start = text.index("test@example.com")
+
+    result = redact_pii(
+        text,
+        [{
+            "entity_type": "EMAIL_ADDRESS",
+            "start": start,
+            "end": start + len("test@example.com"),
+            "score": 0.95,
+        }],
+    )
+
+    sanitized = result["sanitized_text"]
+
+    assert "test@example.com" not in sanitized
+    assert "[EMAIL_ADDRESS_1]" in sanitized
+    assert "Hello 😊 contact" in sanitized
+    assert "नमस्तே!" in sanitized
+
+def test_multiline_redaction():
+    text = "Contact:\ntest@example.com\nThank you."
+
+    start = text.index("test@example.com")
+
+    result = redact_pii(
+        text,
+        [{
+            "entity_type": "EMAIL_ADDRESS",
+            "start": start,
+            "end": start + len("test@example.com"),
+            "score": 0.95,
+        }],
+    )
+
+    assert "test@example.com" not in result["sanitized_text"]
+    assert "\n" in result["sanitized_text"]
+
+
+def test_redaction_metadata_never_contains_original_value():
+    text = "Email test@example.com"
+
+    start = text.index("test@example.com")
+
+    result = redact_pii(
+        text,
+        [{
+            "entity_type": "EMAIL_ADDRESS",
+            "start": start,
+            "end": start + len("test@example.com"),
+            "score": 0.95,
+        }],
+    )
+
+    assert "test@example.com" not in str(result["redactions"])
+    assert "value" not in str(result["redactions"])
+
+
+def test_redaction_rejects_invalid_confidence():
+    with pytest.raises(RedactionError):
+        redact_pii(
+            "hello",
+            [{
+                "entity_type": "EMAIL_ADDRESS",
+                "start": 0,
+                "end": 5,
+                "score": float("nan"),
+            }],
+        )
+
+
+def test_adjacent_entities_are_redacted_separately():
+    text = "test@example.comABCDE1234F"
+
+    email = "test@example.com"
+    pan = "ABCDE1234F"
+
+    result = redact_pii(
+        text,
+        [
+            {
+                "entity_type": "EMAIL_ADDRESS",
+                "start": 0,
+                "end": len(email),
+                "score": 0.95,
+            },
+            {
+                "entity_type": "IN_PAN",
+                "start": len(email),
+                "end": len(text),
+                "score": 0.95,
+            },
+        ],
+    )
+
+    assert result["redaction_count"] == 2
+    assert email not in result["sanitized_text"]
+    assert pan not in result["sanitized_text"]

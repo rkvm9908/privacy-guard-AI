@@ -1,17 +1,29 @@
+
+import logging
+
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.v1 import chat
 from app.core.dependencies import get_current_user
+from app.services.gemini_service import (
+    GeminiRateLimitError,
+    GeminiTimeoutError,
+    GeminiUnavailableError,
+    GeminiResponseLimitError,
+)
 from app.services.response_validator import validate_and_sanitize_response
 
 
 def make_client():
     app = FastAPI()
     app.include_router(chat.router, prefix="/api/v1")
+
     app.dependency_overrides[get_current_user] = lambda: {
         "id": "00000000-0000-0000-0000-000000000001"
     }
+
     return TestClient(app)
 
 
@@ -23,6 +35,7 @@ def test_chat_sends_only_redacted_prompt_to_ai(monkeypatch):
         "get_user_settings",
         lambda _user_id: {"save_chat_history": False},
     )
+
     monkeypatch.setattr(
         chat,
         "detect_pii",
@@ -50,6 +63,7 @@ def test_chat_sends_only_redacted_prompt_to_ai(monkeypatch):
     assert "[EMAIL_ADDRESS_1]" in str(captured["contents"])
     assert response.json()["privacy"]["privacy_check_passed"] is True
     assert response.json()["conversation_id"] is None
+    assert response.headers.get("X-Request-ID") is not None
 
 
 def test_chat_fails_closed_when_detection_fails(monkeypatch):
@@ -75,6 +89,7 @@ def test_chat_fails_closed_when_detection_fails(monkeypatch):
 
     assert response.status_code == 503
     assert "synthetic detector failure" not in response.text
+    assert response.headers.get("X-Request-ID") is not None
 
 
 def test_ai_response_is_redacted_before_return():
@@ -86,9 +101,10 @@ def test_ai_response_is_redacted_before_return():
     assert "[EMAIL_ADDRESS_1]" in response
 
 
-def test_chat_logs_safe_diagnostics_when_detection_fails(monkeypatch, caplog):
-    import logging
-
+def test_chat_logs_safe_diagnostics_when_detection_fails(
+    monkeypatch,
+    caplog,
+):
     monkeypatch.setattr(
         chat,
         "get_user_settings",
@@ -112,18 +128,62 @@ def test_chat_logs_safe_diagnostics_when_detection_fails(monkeypatch, caplog):
 
     assert response.status_code == 503
 
-    # Every request should have a correlation ID.
     request_id = response.headers.get("X-Request-ID")
     assert request_id is not None
     assert len(request_id) == 36
 
-    # Logs should identify the failed stage.
     assert "stage=pii_detection" in caplog.text
     assert "error_type=RuntimeError" in caplog.text
 
-    # Exception messages and private content must not be logged.
     assert "SYNTHETIC_PRIVATE_VALUE" not in caplog.text
     assert "Synthetic test message" not in caplog.text
-
-    # The private exception must not reach the client.
     assert "SYNTHETIC_PRIVATE_VALUE" not in response.text
+
+
+@pytest.mark.parametrize(
+    ("error_class", "expected_status"),
+    [
+        (GeminiRateLimitError, 503),
+        (GeminiTimeoutError, 504),
+        (GeminiUnavailableError, 503),
+        (GeminiResponseLimitError, 502),
+    ],
+)
+def test_chat_handles_gemini_provider_errors_safely(
+    monkeypatch,
+    error_class,
+    expected_status,
+):
+    monkeypatch.setattr(
+        chat,
+        "get_user_settings",
+        lambda _user_id: {"save_chat_history": False},
+    )
+
+    monkeypatch.setattr(
+        chat,
+        "detect_pii",
+        lambda _text: [],
+    )
+
+    def fail_generation(_contents):
+        raise error_class("PRIVATE_PROVIDER_DETAIL")
+
+    monkeypatch.setattr(
+        chat,
+        "generate_response",
+        fail_generation,
+    )
+
+    response = make_client().post(
+        "/api/v1/chat",
+        json={"message": "A synthetic test message"},
+    )
+
+    assert response.status_code == expected_status
+
+    request_id = response.headers.get("X-Request-ID")
+    assert request_id is not None
+    assert len(request_id) == 36
+
+    assert "PRIVATE_PROVIDER_DETAIL" not in response.text

@@ -22,6 +22,10 @@ from app.schemas.chat import (
 )
 from app.services.gemini_service import (
     GeminiServiceError,
+    GeminiRateLimitError,
+    GeminiTimeoutError,
+    GeminiUnavailableError,
+    GeminiResponseLimitError,
     generate_response,
 )
 from app.services.pii_detector import detect_pii
@@ -57,7 +61,6 @@ async def send_chat_message(
     user_id = current_user["id"]
     stage = "request_initialization"
 
-    # Expose a safe correlation ID to the frontend.
     response.headers["X-Request-ID"] = request_id
 
     try:
@@ -70,6 +73,7 @@ async def send_chat_message(
             get_user_settings,
             user_id,
         )
+
         save_history = settings_data.get("save_chat_history", True)
 
         # ------------------------------------------
@@ -92,6 +96,7 @@ async def send_chat_message(
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Conversation not found.",
+                    headers={"X-Request-ID": request_id},
                 )
 
             stage = "history_load"
@@ -173,20 +178,29 @@ async def send_chat_message(
 
                 safe_context = prior_result["sanitized_text"]
 
-                if not isinstance(safe_context, str):
+                if (
+                    not isinstance(safe_context, str)
+                    or not safe_context.strip()
+                    or prior_result["redaction_count"] != len(prior_entities)
+                ):
                     raise ResponseValidationError(
                         "Conversation context validation failed."
                     )
 
-                contents.append({
-                    "role": "model" if role == "assistant" else "user",
-                    "parts": [{"text": safe_context}],
-                })
+                contents.append(
+                    {
+                        "role": "model" if role == "assistant" else "user",
+                        "parts": [{"text": safe_context}],
+                    }
+                )
 
-        contents.append({
-            "role": "user",
-            "parts": [{"text": sanitized_message}],
-        })
+        # Add only sanitized current user message.
+        contents.append(
+            {
+                "role": "user",
+                "parts": [{"text": sanitized_message}],
+            }
+        )
 
         # ------------------------------------------
         # 8. GENERATE AI RESPONSE
@@ -208,10 +222,17 @@ async def send_chat_message(
             generated_response,
         )
 
+        if not isinstance(safe_response, str) or not safe_response.strip():
+            raise ResponseValidationError(
+                "AI response validation failed."
+            )
+
         # ------------------------------------------
         # 10. PERSIST SANITIZED DATA
         # ------------------------------------------
         if save_history:
+
+            # Create a new conversation when required.
             if conversation_id is None:
                 stage = "conversation_creation"
 
@@ -225,6 +246,7 @@ async def send_chat_message(
 
                 conversation_id = UUID(str(conversation["id"]))
 
+            # Save sanitized user message.
             stage = "user_message_persistence"
 
             user_message = await run_in_threadpool(
@@ -235,6 +257,7 @@ async def send_chat_message(
                 sanitized_message,
             )
 
+            # Save sanitized assistant response.
             stage = "assistant_message_persistence"
 
             await run_in_threadpool(
@@ -245,6 +268,7 @@ async def send_chat_message(
                 safe_response,
             )
 
+            # Update conversation metadata.
             stage = "conversation_update"
 
             await run_in_threadpool(
@@ -254,6 +278,7 @@ async def send_chat_message(
                 conversation.get("title", "New conversation"),
             )
 
+            # Save privacy metadata only.
             stage = "privacy_report_persistence"
 
             await run_in_threadpool(
@@ -288,21 +313,86 @@ async def send_chat_message(
             ),
         )
 
+    # ------------------------------------------
+    # ERROR HANDLING
+    # ------------------------------------------
+
     except HTTPException as exc:
-        response.headers["X-Request-ID"] = request_id
-        raise exc
+        logger.warning(
+            "Chat request rejected request_id=%s stage=%s status_code=%s",
+            request_id,
+            stage,
+            exc.status_code,
+        )
+
+        headers = dict(exc.headers or {})
+        headers["X-Request-ID"] = request_id
+
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+            headers=headers,
+        ) from None
+
+    except GeminiTimeoutError:
+        logger.error(
+            "Chat provider timeout request_id=%s stage=%s",
+            request_id,
+            stage,
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="The AI service took too long to respond. Please try again.",
+            headers={"X-Request-ID": request_id},
+        ) from None
+
+    except GeminiResponseLimitError:
+        logger.error(
+            "Chat provider response limit request_id=%s stage=%s",
+            request_id,
+            stage,
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI response exceeded the allowed size. Please try again.",
+            headers={"X-Request-ID": request_id},
+        ) from None
+
+    except GeminiRateLimitError:
+        logger.warning(
+            "Chat provider rate limited request_id=%s stage=%s",
+            request_id,
+            stage,
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI service is busy. Please try again shortly.",
+            headers={"X-Request-ID": request_id},
+        ) from None
+
+    except GeminiUnavailableError:
+        logger.error(
+            "Chat provider unavailable request_id=%s stage=%s",
+            request_id,
+            stage,
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI service is temporarily unavailable.",
+            headers={"X-Request-ID": request_id},
+        ) from None
 
     except (GeminiServiceError, ResponseValidationError) as exc:
-        error_type = type(exc).__name__
-
         logger.error(
             "Chat processing rejected request_id=%s stage=%s error_type=%s",
             request_id,
             stage,
-            error_type,
+            type(exc).__name__,
         )
-
-        response.headers["X-Request-ID"] = request_id
 
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -314,16 +404,12 @@ async def send_chat_message(
         ) from None
 
     except Exception as exc:
-        error_type = type(exc).__name__
-
         logger.error(
             "Chat request failed request_id=%s stage=%s error_type=%s",
             request_id,
             stage,
-            error_type,
+            type(exc).__name__,
         )
-
-        response.headers["X-Request-ID"] = request_id
 
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
