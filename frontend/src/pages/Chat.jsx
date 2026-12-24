@@ -49,6 +49,53 @@ function Icon({ name, size = 20 }) {
   )
 }
 
+/*
+ * Converts AI Markdown output into readable plain text.
+ * This function is used only for displaying assistant messages.
+ * Original message content remains unchanged.
+ */
+function formatAIResponse(content) {
+  if (typeof content !== 'string') return ''
+
+  return content
+    // Remove code fence markers but preserve code content.
+    .replace(/^\s*```[\w+-]*\s*$/gm, '')
+
+    // Remove Markdown headings.
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+
+    // Convert Markdown links to their visible text.
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1')
+
+    // Remove bold formatting.
+    .replace(/\*\*(.*?)\*\*/gs, '$1')
+    .replace(/__(.*?)__/gs, '$1')
+
+    // Remove italic formatting.
+    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '$1')
+    .replace(/(?<!_)_([^_\n]+)_(?!_)/g, '$1')
+
+    // Remove strikethrough formatting.
+    .replace(/~~(.*?)~~/gs, '$1')
+
+    // Remove unordered list markers.
+    .replace(/^\s*[-*+]\s+/gm, '')
+
+    // Remove ordered list markers.
+    .replace(/^\s*\d+[.)]\s+/gm, '')
+
+    // Remove blockquote markers.
+    .replace(/^\s*>\s?/gm, '')
+
+    // Remove horizontal Markdown separators.
+    .replace(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/gm, '')
+
+    // Remove excessive blank lines.
+    .replace(/\n{3,}/g, '\n\n')
+
+    .trim()
+}
+
 function formatError(error) {
   const detail = error?.response?.data?.detail
 
@@ -304,7 +351,9 @@ export default function Chat() {
                     </div>
 
                     <div className="chat-message-content">
-                      {item.content}
+                      {item.role === 'assistant'
+                        ? formatAIResponse(item.content)
+                        : item.content}
                     </div>
 
                     {item.role === 'user' &&

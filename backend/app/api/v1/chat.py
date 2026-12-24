@@ -28,7 +28,11 @@ from app.services.gemini_service import (
     generate_response,
 )
 from app.services.pii_detector import detect_pii
-from app.services.pii_redactor import merge_overlaps, redact_pii
+from app.services.pii_redactor import (
+    merge_overlaps,
+    redact_pii,
+    redact_pii_with_mapping,
+)
 from app.services.response_validator import (
     ResponseValidationError,
     validate_and_sanitize_response,
@@ -41,6 +45,15 @@ router = APIRouter(prefix="/chat", tags=["AI Chat"])
 
 MAX_HISTORY_MESSAGES = 20
 MAX_HISTORY_CHARS = 24000
+
+# Only ordinary personal details can be restored for display.
+# Sensitive identifiers and secrets must always remain masked.
+RESTORABLE_ENTITY_TYPES = {
+    "PERSON",
+    "EMAIL_ADDRESS",
+    "PHONE_NUMBER",
+    "IN_PHONE_NUMBER",
+}
 
 
 @router.post("", response_model=ChatResponse)
@@ -69,7 +82,10 @@ async def send_chat_message(
                 "User settings could not be validated."
             )
 
-        save_history = settings_data.get("save_chat_history", True)
+        save_history = settings_data.get(
+            "save_chat_history",
+            True,
+        )
 
         if not isinstance(save_history, bool):
             raise ResponseValidationError(
@@ -132,12 +148,12 @@ async def send_chat_message(
                 "PII entity processing failed."
             )
 
-        # 5. Redact the current message.
-        # No original-value mapping is created or retained.
+        # 5. Redact input and create a request-local mapping.
+        # Original values are never sent to Gemini.
         stage = "input_redaction"
 
         redaction_result = await run_in_threadpool(
-            redact_pii,
+            redact_pii_with_mapping,
             request.message,
             merged_entities,
         )
@@ -147,9 +163,16 @@ async def send_chat_message(
                 "Input redaction returned invalid data."
             )
 
-        sanitized_message = redaction_result.get("sanitized_text")
-        redaction_count = redaction_result.get("redaction_count")
+        sanitized_message = redaction_result.get(
+            "sanitized_text"
+        )
+        redaction_count = redaction_result.get(
+            "redaction_count"
+        )
         redactions = redaction_result.get("redactions")
+        placeholder_map = redaction_result.get(
+            "placeholder_map"
+        )
 
         if (
             not isinstance(sanitized_message, str)
@@ -158,12 +181,39 @@ async def send_chat_message(
             or redaction_count != len(merged_entities)
             or not isinstance(redactions, list)
             or len(redactions) != redaction_count
+            or not isinstance(placeholder_map, dict)
+            or len(placeholder_map) != redaction_count
         ):
             raise ResponseValidationError(
                 "Input privacy validation failed."
             )
 
-        # 6. Sanitize conversation history before Gemini.
+        # 6. Build a restricted display-only restoration map.
+        # Critical identifiers and secrets are excluded.
+        display_mapping = {}
+
+        for entity in redactions:
+            if not isinstance(entity, dict):
+                raise ResponseValidationError(
+                    "Invalid redaction metadata."
+                )
+
+            entity_type = entity.get("entity_type")
+            placeholder = entity.get("placeholder")
+
+            if entity_type not in RESTORABLE_ENTITY_TYPES:
+                continue
+
+            original_value = placeholder_map.get(placeholder)
+
+            if (
+                isinstance(placeholder, str)
+                and isinstance(original_value, str)
+                and original_value
+            ):
+                display_mapping[placeholder] = original_value
+
+        # 7. Sanitize conversation history before Gemini.
         contents: list[dict[str, object]] = []
         history_chars = 0
 
@@ -225,8 +275,6 @@ async def send_chat_message(
             if remaining_chars <= 0:
                 break
 
-            # Avoid cutting a placeholder in half.
-            # Skip this history item if it cannot fit completely.
             if len(safe_context) > remaining_chars:
                 break
 
@@ -237,14 +285,13 @@ async def send_chat_message(
 
             history_chars += len(safe_context)
 
-        # 7. Add only the sanitized current message.
+        # 8. Send only sanitized current input to Gemini.
         contents.append({
             "role": "user",
             "parts": [{"text": sanitized_message}],
         })
 
-        # 8. Generate the AI response.
-        # Gemini never receives the original user message.
+        # 9. Generate AI response.
         stage = "gemini_generation"
 
         generated_response = await run_in_threadpool(
@@ -260,7 +307,7 @@ async def send_chat_message(
                 "AI returned an invalid response."
             )
 
-        # 9. Detect and redact PII in the AI response.
+        # 10. Validate and sanitize AI response.
         stage = "response_validation"
 
         safe_response = await run_in_threadpool(
@@ -276,7 +323,19 @@ async def send_chat_message(
                 "AI response validation failed."
             )
 
-        # 10. Persist sanitized content only.
+        # 11. Restore permitted placeholders for frontend display.
+        # This restored response must never be persisted.
+        stage = "response_restoration"
+
+        display_response = safe_response
+
+        for placeholder, original_value in display_mapping.items():
+            display_response = display_response.replace(
+                placeholder,
+                original_value,
+            )
+
+        # 12. Persist sanitized content only.
         if save_history:
             stage = "chat_persistence"
 
@@ -321,7 +380,7 @@ async def send_chat_message(
                     "Invalid conversation identifier."
                 ) from None
 
-        # 11. Complete request.
+        # 13. Complete request.
         stage = "completed"
 
         logger.info(
@@ -335,7 +394,7 @@ async def send_chat_message(
                 conversation_id if save_history else None
             ),
             sanitized_message=sanitized_message,
-            assistant_message=safe_response,
+            assistant_message=display_response,
             detected_entities=[
                 DetectedEntity(**entity)
                 for entity in redactions
@@ -374,7 +433,10 @@ async def send_chat_message(
 
         raise HTTPException(
             status_code=504,
-            detail="The AI service took too long to respond. Please try again.",
+            detail=(
+                "The AI service took too long to respond. "
+                "Please try again."
+            ),
             headers={"X-Request-ID": request_id},
         ) from None
 
@@ -387,7 +449,10 @@ async def send_chat_message(
 
         raise HTTPException(
             status_code=502,
-            detail="The AI response exceeded the allowed size. Please try again.",
+            detail=(
+                "The AI response exceeded the allowed size. "
+                "Please try again."
+            ),
             headers={"X-Request-ID": request_id},
         ) from None
 
@@ -401,7 +466,10 @@ async def send_chat_message(
 
         raise HTTPException(
             status_code=502,
-            detail="The AI response was incomplete. Please send your message again.",
+            detail=(
+                "The AI response was incomplete. "
+                "Please send your message again."
+            ),
             headers={"X-Request-ID": request_id},
         ) from None
 
@@ -442,7 +510,10 @@ async def send_chat_message(
 
         raise HTTPException(
             status_code=503,
-            detail="Your message could not be processed safely. Please try again.",
+            detail=(
+                "Your message could not be processed safely. "
+                "Please try again."
+            ),
             headers={"X-Request-ID": request_id},
         ) from None
 

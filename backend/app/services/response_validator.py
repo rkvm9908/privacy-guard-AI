@@ -2,7 +2,11 @@
 import logging
 
 from app.services.pii_detector import detect_pii
-from app.services.pii_redactor import merge_overlaps, redact_pii
+from app.services.pii_redactor import (
+    RedactionError,
+    merge_overlaps,
+    redact_pii,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -31,7 +35,6 @@ def validate_and_sanitize_response(response: str) -> str:
         )
 
     try:
-        # Detect supported PII in the AI response.
         entities = detect_pii(response)
 
         if not isinstance(entities, list):
@@ -39,7 +42,6 @@ def validate_and_sanitize_response(response: str) -> str:
                 "PII detection returned an invalid result."
             )
 
-        # Merge overlapping entities.
         merged_entities = merge_overlaps(entities)
 
         if not isinstance(merged_entities, list):
@@ -47,7 +49,6 @@ def validate_and_sanitize_response(response: str) -> str:
                 "PII entity processing failed."
             )
 
-        # Redact every detected sensitive span.
         result = redact_pii(response, merged_entities)
 
         if not isinstance(result, dict):
@@ -62,7 +63,6 @@ def validate_and_sanitize_response(response: str) -> str:
                 "Sanitized AI response is invalid."
             )
 
-        # Ensure output does not exceed the allowed size.
         if len(sanitized) > MAX_AI_RESPONSE_CHARS:
             raise ResponseValidationError(
                 "Sanitized AI response is too long."
@@ -79,8 +79,19 @@ def validate_and_sanitize_response(response: str) -> str:
     except ResponseValidationError:
         raise
 
+    except RedactionError as error:
+        # RedactionError messages are fixed validation messages.
+        # Never log the AI response or detected entity values.
+        logger.error(
+            "AI response redaction failed reason=%s",
+            str(error),
+        )
+
+        raise ResponseValidationError(
+            "AI response validation failed."
+        ) from None
+
     except Exception as error:
-        # Log only exception type, never response text or PII values.
         logger.error(
             "AI response privacy validation failed "
             "exception_type=%s",
