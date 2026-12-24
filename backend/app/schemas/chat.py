@@ -1,3 +1,4 @@
+
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -14,8 +15,15 @@ class ChatPrivacySummary(BaseModel):
     privacy_check_passed: bool
 
 
+class DetectedEntity(BaseModel):
+    entity_type: str
+    placeholder: str
+    score: float
+
+
 class ChatResponse(BaseModel):
     conversation_id: UUID | None = None
     sanitized_message: str
     assistant_message: str
+    detected_entities: list[DetectedEntity] = []
     privacy: ChatPrivacySummary

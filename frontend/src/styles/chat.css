@@ -1156,3 +1156,69 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* DETECTED PII BADGES */
+
+.chat-page .chat-detected-panel {
+  width: min(100%, 460px);
+  margin-top: 10px;
+  padding: 11px 12px;
+  background: #142219;
+  border: 1px solid #3c5940;
+  border-radius: 10px;
+}
+
+.chat-page .chat-detected-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+  color: #b9dc9b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.chat-page .chat-detected-heading svg {
+  color: var(--lime);
+}
+
+.chat-page .chat-detected-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chat-page .chat-detected-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 9px;
+  color: #e2f0d9;
+  background: #223629;
+  border: 1px solid #496747;
+  border-radius: 7px;
+}
+
+.chat-page .chat-detected-chip strong {
+  color: #d4f59b;
+  font-family: monospace;
+  font-size: 10px;
+}
+
+.chat-page .chat-detected-chip small {
+  color: #a4b99e;
+  font-size: 9px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .chat-page .chat-detected-panel {
+    padding: 9px;
+  }
+
+  .chat-page .chat-detected-chip {
+    gap: 4px;
+    padding: 6px 7px;
+  }
+}

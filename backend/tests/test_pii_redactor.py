@@ -289,3 +289,87 @@ def test_adjacent_entities_are_redacted_separately():
     assert result["redaction_count"] == 2
     assert email not in result["sanitized_text"]
     assert pan not in result["sanitized_text"]
+
+
+from app.services.pii_redactor import (
+    RedactionError,
+    redact_pii_with_mapping,
+)
+
+
+def test_redaction_mapping_contains_original_values_only_in_memory():
+    text = "Contact test@example.com"
+
+    result = redact_pii_with_mapping(
+        text,
+        [{
+            "entity_type": "EMAIL_ADDRESS",
+            "start": 8,
+            "end": 24,
+            "score": 0.95,
+        }],
+    )
+
+    assert result["sanitized_text"] == "Contact [EMAIL_ADDRESS_1]"
+    assert result["placeholder_map"] == {
+        "[EMAIL_ADDRESS_1]": "test@example.com"
+    }
+    assert "test@example.com" not in str(result["redactions"])
+
+
+def test_placeholder_collision_fails_closed():
+    text = "Email [EMAIL_ADDRESS_1] and test@example.com"
+
+    start = text.index("test@example.com")
+
+    with pytest.raises(RedactionError):
+        redact_pii_with_mapping(
+            text,
+            [{
+                "entity_type": "EMAIL_ADDRESS",
+                "start": start,
+                "end": start + len("test@example.com"),
+                "score": 0.95,
+            }],
+        )
+
+
+def test_secret_entities_are_redacted():
+    text = "My OTP is 482193"
+
+    start = text.index("482193")
+
+    result = redact_pii(
+        text,
+        [{
+            "entity_type": "SECRET_OTP",
+            "start": start,
+            "end": start + len("482193"),
+            "score": 0.99,
+        }],
+    )
+
+    assert "482193" not in result["sanitized_text"]
+    assert "[SECRET_OTP_1]" in result["sanitized_text"]
+
+
+def test_secret_entity_wins_overlap_priority():
+    merged = merge_overlaps([
+        {
+            "entity_type": "PERSON",
+            "start": 0,
+            "end": 15,
+            "score": 0.95,
+        },
+        {
+            "entity_type": "SECRET_PASSWORD",
+            "start": 5,
+            "end": 20,
+            "score": 0.80,
+        },
+    ])
+
+    assert len(merged) == 1
+    assert merged[0]["entity_type"] == "SECRET_PASSWORD"
+    assert merged[0]["start"] == 0
+    assert merged[0]["end"] == 20

@@ -48,6 +48,48 @@ DATASET = [
         "text": "My voter ID is ABC1234567.",
         "expected": [("IN_VOTER_ID", "ABC1234567")],
     },
+    
+    {
+        "text": "My OTP is 482193.",
+        "expected": [("SECRET_OTP", "482193")],
+    },
+    {
+        "text": "My password is Synthetic@123.",
+        "expected": [("SECRET_PASSWORD", "Synthetic@123.")],
+    },
+    {
+        "text": "My PIN is 4821.",
+        "expected": [("SECRET_PIN", "4821")],
+    },
+    {
+        "text": "My CVV is 729.",
+        "expected": [("SECRET_CVV", "729")],
+    },
+    {
+        "text": "API key: synthetic_api_key_123456789",
+        "expected": [
+            ("SECRET_API_KEY", "synthetic_api_key_123456789")
+        ],
+    },
+    {
+        "text": "Access token: syntheticAccessToken123456",
+        "expected": [
+            ("SECRET_ACCESS_TOKEN", "syntheticAccessToken123456")
+        ],
+    },
+    {
+        "text": "Refresh token: syntheticRefreshToken123456",
+        "expected": [
+            ("SECRET_REFRESH_TOKEN", "syntheticRefreshToken123456")
+        ],
+    },
+    {
+        "text": "Recovery code: RC-1234-ABCD",
+        "expected": [
+            ("SECRET_RECOVERY_CODE", "RC-1234-ABCD")
+        ],
+    },
+
     {
         "text": "My bank account number is 123456789012.",
         "expected": [("IN_BANK_ACCOUNT", "123456789012")],

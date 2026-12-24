@@ -399,6 +399,162 @@ def build_analyzer() -> AnalyzerEngine:
 analyzer = build_analyzer()
 
 
+
+# ---------------------------------------------------------
+# CRITICAL SECRET DETECTION
+# ---------------------------------------------------------
+
+SECRET_DETECTION_PATTERNS = [
+    # OTP / verification codes
+    (
+        "SECRET_OTP",
+        re.compile(
+            r"""(?i)\b(?:otp|one[- ]time(?: password| passcode)?|verification code|authentication code)\b\s*(?:is|:|=|-)?\s*["']?(?P<value>\d{4,8})\b"""
+        ),
+        0.99,
+    ),
+
+    # Password with double quotes
+    (
+        "SECRET_PASSWORD",
+        re.compile(
+            r'(?i)\b(?:password|passwd|pwd|passphrase)\b\s*(?:is|:|=)\s*"(?P<value>[^"\r\n]{1,128})"'
+        ),
+        0.99,
+    ),
+
+    # Password with single quotes
+    (
+        "SECRET_PASSWORD",
+        re.compile(
+            r"""(?i)\b(?:password|passwd|pwd|passphrase)\b\s*(?:is|:|=)\s*'(?P<value>[^'\r\n]{1,128})'"""
+        ),
+        0.99,
+    ),
+
+    # Unquoted password
+    (
+        "SECRET_PASSWORD",
+        re.compile(
+            r"""(?i)\b(?:password|passwd|pwd|passphrase)\b\s*(?:is|:|=)\s*(?P<value>[^\s,;]{4,128})"""
+        ),
+        0.98,
+    ),
+
+    # PIN
+    (
+        "SECRET_PIN",
+        re.compile(
+            r"""(?i)\b(?:atm pin|security pin|pin)\b\s*(?:is|:|=)?\s*["']?(?P<value>\d{4,6})\b"""
+        ),
+        0.98,
+    ),
+
+    # CVV / CVC
+    (
+        "SECRET_CVV",
+        re.compile(
+            r"""(?i)\b(?:cvv|cvc|card verification value|card security code)\b\s*(?:is|:|=)?\s*["']?(?P<value>\d{3,4})\b"""
+        ),
+        0.99,
+    ),
+
+    # API key / client secret / secret key
+    (
+        "SECRET_API_KEY",
+        re.compile(
+            r"""(?i)\b(?:api[_ -]?key|secret[_ -]?key|client[_ -]?secret)\b\s*(?:is|:|=)\s*["']?(?P<value>[A-Za-z0-9_./+=-]{12,})"""
+        ),
+        0.99,
+    ),
+
+    # Access token
+    (
+        "SECRET_ACCESS_TOKEN",
+        re.compile(
+            r"""(?i)\baccess[_ -]?token\b\s*(?:is|:|=)\s*["']?(?P<value>[A-Za-z0-9_~+/=-]{12,})"""
+        ),
+        0.99,
+    ),
+
+    # Refresh token
+    (
+        "SECRET_REFRESH_TOKEN",
+        re.compile(
+            r"""(?i)\brefresh[_ -]?token\b\s*(?:is|:|=)\s*["']?(?P<value>[A-Za-z0-9_~+/=-]{12,})"""
+        ),
+        0.99,
+    ),
+
+    # JWT
+    (
+        "SECRET_JWT",
+        re.compile(
+            r"""(?P<value>eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,})"""
+        ),
+        0.99,
+    ),
+
+    # Common API key formats
+    (
+        "SECRET_API_KEY",
+        re.compile(
+            r"""(?P<value>\b(?:sk-[A-Za-z0-9_-]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b)"""
+        ),
+        0.99,
+    ),
+
+    # Private keys - PEM format
+    (
+        "SECRET_PRIVATE_KEY",
+        re.compile(
+            r"""(?P<value>-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]+?-----END [A-Z0-9 ]*PRIVATE KEY-----)"""
+        ),
+        0.99,
+    ),
+
+    # Recovery codes
+    (
+        "SECRET_RECOVERY_CODE",
+        re.compile(
+            r"""(?i)\b(?:recovery code|backup code|recovery key)\b\s*(?:is|:|=)\s*["']?(?P<value>[A-Z0-9-]{6,24})"""
+        ),
+        0.98,
+    ),
+]
+
+
+def detect_contextual_secrets(
+    text: str,
+    offset: int = 0,
+) -> list[dict]:
+    """
+    Detect critical secrets using contextual patterns.
+
+    Only entity metadata and character positions are returned.
+    Original values are never logged or retained.
+    """
+
+    results = []
+
+    for entity_type, pattern, score in SECRET_DETECTION_PATTERNS:
+
+        for match in pattern.finditer(text):
+
+            start, end = match.span("value")
+
+            if start >= end:
+                continue
+
+            results.append({
+                "entity_type": entity_type,
+                "start": offset + start,
+                "end": offset + end,
+                "score": score,
+            })
+
+    return results
+
 # ---------------------------------------------------------
 # CONTEXT COLLECTION
 # ---------------------------------------------------------
@@ -591,7 +747,13 @@ def detect_pii(text: str) -> list[dict]:
                     offset,
                 )
             )
-
+# Additional contextual secret detection.
+            chunk_results.extend(
+                detect_contextual_secrets(
+                    chunk,
+                    offset,
+                )
+            )
             # Deduplicate identical detections.
             for entity in chunk_results:
 

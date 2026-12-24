@@ -159,3 +159,145 @@ def test_valid_positions():
 
     for item in results:
         assert 0 <= item["start"] < item["end"] <= len(text)
+
+
+# ---------------------------------------------------------
+# CRITICAL SECRET DETECTION TESTS
+# Synthetic values only.
+# ---------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "text, expected_type, expected_value",
+    [
+        (
+            "My OTP is 482193",
+            "SECRET_OTP",
+            "482193",
+        ),
+        (
+            "Password: Test@12345",
+            "SECRET_PASSWORD",
+            "Test@12345",
+        ),
+        (
+            'My password is "Synthetic Pass 123!"',
+            "SECRET_PASSWORD",
+            "Synthetic Pass 123!",
+        ),
+        (
+            "My PIN is 4821",
+            "SECRET_PIN",
+            "4821",
+        ),
+        (
+            "My CVV is 729",
+            "SECRET_CVV",
+            "729",
+        ),
+        (
+            "API key: synthetic_api_key_123456789",
+            "SECRET_API_KEY",
+            "synthetic_api_key_123456789",
+        ),
+        (
+            "Access token: syntheticAccessToken123456",
+            "SECRET_ACCESS_TOKEN",
+            "syntheticAccessToken123456",
+        ),
+        (
+            "Refresh token: syntheticRefreshToken123456",
+            "SECRET_REFRESH_TOKEN",
+            "syntheticRefreshToken123456",
+        ),
+        (
+            "Recovery code: RC-1234-ABCD",
+            "SECRET_RECOVERY_CODE",
+            "RC-1234-ABCD",
+        ),
+        (
+            "JWT: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzeW50aGV0aWMifQ.dGVzdHNpZ25hdHVyZVZhbHVl",
+            "SECRET_JWT",
+            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzeW50aGV0aWMifQ.dGVzdHNpZ25hdHVyZVZhbHVl",
+        ),
+    ],
+)
+def test_critical_secret_detection(
+    text,
+    expected_type,
+    expected_value,
+):
+    results = detect_pii(text)
+
+    matches = [
+        item
+        for item in results
+        if item["entity_type"] == expected_type
+    ]
+
+    assert matches
+
+    assert any(
+        text[item["start"]:item["end"]] == expected_value
+        for item in matches
+    )
+
+
+def test_private_key_detection():
+    text = (
+        "Private key:\n"
+        "-----BEGIN PRIVATE KEY-----\n"
+        "SYNTHETIC_PRIVATE_KEY_CONTENT\n"
+        "-----END PRIVATE KEY-----"
+    )
+
+    results = detect_pii(text)
+
+    matches = [
+        item
+        for item in results
+        if item["entity_type"] == "SECRET_PRIVATE_KEY"
+    ]
+
+    assert matches
+
+    assert any(
+        "-----BEGIN PRIVATE KEY-----"
+        in text[item["start"]:item["end"]]
+        and "-----END PRIVATE KEY-----"
+        in text[item["start"]:item["end"]]
+        for item in matches
+    )
+
+
+def test_secret_detection_does_not_flag_unlabelled_numbers():
+    text = (
+        "My order number is 482193. "
+        "The application version is 123456."
+    )
+
+    results = detect_pii(text)
+
+    secret_types = {
+        item["entity_type"]
+        for item in results
+        if item["entity_type"].startswith("SECRET_")
+    }
+
+    assert secret_types == set()
+
+
+def test_secret_detection_does_not_flag_password_discussion():
+    text = (
+        "Password security is important. "
+        "Never share your OTP with anyone."
+    )
+
+    results = detect_pii(text)
+
+    secret_types = {
+        item["entity_type"]
+        for item in results
+        if item["entity_type"].startswith("SECRET_")
+    }
+
+    assert secret_types == set()

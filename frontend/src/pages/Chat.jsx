@@ -29,10 +29,7 @@ function Icon({ name, size = 20 }) {
     copy: <><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></>,
     check: <path d="m5 12 4 4L19 6" />,
     sparkles: <><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2L12 3Z" /><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z" /></>,
-    trash: <><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="m19 6-1 14H6L5 6" /><path d="M10 11v5M14 11v5" /></>,
-    message: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" /></>,
     alert: <><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z" /></>,
-    refresh: <><path d="M20 7v5h-5" /><path d="M4 17v-5h5" /><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" /></>,
   }
 
   return (
@@ -103,7 +100,6 @@ export default function Chat() {
 
   const sendMessage = async (value = message) => {
     const trimmed = value.trim()
-
     if (!trimmed || loading) return
 
     const temporaryId = `user-${crypto.randomUUID()}`
@@ -112,14 +108,13 @@ export default function Chat() {
     setError('')
     setLoading(true)
 
-    // The original message is kept only in the current browser UI.
-    // The backend returns and stores its sanitized version.
     setMessages((previous) => [
       ...previous,
       {
         id: temporaryId,
         role: 'user',
         content: trimmed,
+        detectedEntities: [],
       },
     ])
 
@@ -134,7 +129,8 @@ export default function Chat() {
       if (
         typeof data?.sanitized_message !== 'string' ||
         typeof data?.assistant_message !== 'string' ||
-        !data.assistant_message.trim()
+        !data.assistant_message.trim() ||
+        !Array.isArray(data.detected_entities)
       ) {
         throw new Error('Invalid chat response.')
       }
@@ -142,6 +138,15 @@ export default function Chat() {
       if (data.conversation_id) {
         setConversationId(data.conversation_id)
       }
+
+      setMessages((previous) => previous.map((item) => (
+        item.id === temporaryId
+          ? {
+              ...item,
+              detectedEntities: data.detected_entities,
+            }
+          : item
+      )))
 
       setMessages((previous) => [
         ...previous,
@@ -285,9 +290,7 @@ export default function Chat() {
                   <div className="chat-avatar">
                     {item.role === 'assistant' ? (
                       <Icon name="sparkles" size={19} />
-                    ) : (
-                      'U'
-                    )}
+                    ) : 'U'}
                   </div>
 
                   <div className="chat-message-body">
@@ -304,6 +307,28 @@ export default function Chat() {
                       {item.content}
                     </div>
 
+                    {item.role === 'user' &&
+                      item.detectedEntities?.length > 0 && (
+                        <div className="chat-detected-panel">
+                          <div className="chat-detected-heading">
+                            <Icon name="shield" size={14} />
+                            <span>Detected sensitive information</span>
+                          </div>
+
+                          <div className="chat-detected-list">
+                            {item.detectedEntities.map((entity, index) => (
+                              <span
+                                className="chat-detected-chip"
+                                key={`${entity.placeholder}-${index}`}
+                              >
+                                <strong>{entity.placeholder}</strong>
+                                <small>{entity.entity_type.replaceAll('_', ' ')}</small>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                     {item.role === 'assistant' && item.privacy && (
                       <div className="chat-privacy-report">
                         <div className="chat-report-heading">
@@ -312,23 +337,17 @@ export default function Chat() {
                           </span>
                           <strong>Privacy report</strong>
                           <span className="chat-report-passed">
-                            {item.privacy.privacy_check_passed
-                              ? 'Passed'
-                              : 'Review'}
+                            {item.privacy.privacy_check_passed ? 'Passed' : 'Review'}
                           </span>
                         </div>
 
                         <div className="chat-report-stats">
                           <div>
-                            <strong>
-                              {item.privacy.detection_count ?? 0}
-                            </strong>
+                            <strong>{item.privacy.detection_count ?? 0}</strong>
                             <span>Detected</span>
                           </div>
                           <div>
-                            <strong>
-                              {item.privacy.redaction_count ?? 0}
-                            </strong>
+                            <strong>{item.privacy.redaction_count ?? 0}</strong>
                             <span>Redacted</span>
                           </div>
                         </div>

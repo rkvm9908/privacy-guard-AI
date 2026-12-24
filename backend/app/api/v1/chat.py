@@ -1,7 +1,8 @@
+
 import logging
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.core.dependencies import get_current_user
@@ -15,6 +16,7 @@ from app.schemas.chat import (
     ChatPrivacySummary,
     ChatRequest,
     ChatResponse,
+    DetectedEntity,
 )
 from app.services.gemini_service import (
     GeminiServiceError,
@@ -22,6 +24,7 @@ from app.services.gemini_service import (
     GeminiTimeoutError,
     GeminiUnavailableError,
     GeminiResponseLimitError,
+    GeminiIncompleteResponseError,
     generate_response,
 )
 from app.services.pii_detector import detect_pii
@@ -34,10 +37,7 @@ from app.services.response_validator import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(
-    prefix="/chat",
-    tags=["AI Chat"],
-)
+router = APIRouter(prefix="/chat", tags=["AI Chat"])
 
 MAX_HISTORY_MESSAGES = 20
 MAX_HISTORY_CHARS = 24000
@@ -49,11 +49,6 @@ async def send_chat_message(
     response: Response,
     current_user: dict = Depends(get_current_user),
 ):
-    """
-    Process chat through a fail-closed privacy pipeline.
-    Only sanitized content is sent to Gemini or persisted.
-    """
-
     request_id = str(uuid4())
     user_id = current_user["id"]
     stage = "request_initialization"
@@ -61,7 +56,7 @@ async def send_chat_message(
     response.headers["X-Request-ID"] = request_id
 
     try:
-        # 1. LOAD USER SETTINGS
+        # 1. Load user privacy settings.
         stage = "settings_load"
 
         settings_data = await run_in_threadpool(
@@ -69,12 +64,22 @@ async def send_chat_message(
             user_id,
         )
 
+        if not isinstance(settings_data, dict):
+            raise ResponseValidationError(
+                "User settings could not be validated."
+            )
+
         save_history = settings_data.get("save_chat_history", True)
 
-        # 2. LOAD CONVERSATION HISTORY
+        if not isinstance(save_history, bool):
+            raise ResponseValidationError(
+                "Invalid chat history setting."
+            )
+
         history: list[dict] = []
         conversation_id = request.conversation_id
 
+        # 2. Verify conversation ownership and load history.
         if save_history and conversation_id is not None:
             stage = "conversation_lookup"
 
@@ -86,9 +91,8 @@ async def send_chat_message(
 
             if conversation is None:
                 raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
+                    status_code=404,
                     detail="Conversation not found.",
-                    headers={"X-Request-ID": request_id},
                 )
 
             stage = "history_load"
@@ -100,7 +104,12 @@ async def send_chat_message(
                 MAX_HISTORY_MESSAGES,
             )
 
-        # 3. DETECT CURRENT MESSAGE PII
+            if not isinstance(history, list):
+                raise ResponseValidationError(
+                    "Conversation history is invalid."
+                )
+
+        # 3. Detect PII in the current user message.
         stage = "pii_detection"
 
         detected_entities = await run_in_threadpool(
@@ -108,11 +117,23 @@ async def send_chat_message(
             request.message,
         )
 
-        # 4. MERGE OVERLAPPING ENTITIES
+        if not isinstance(detected_entities, list):
+            raise ResponseValidationError(
+                "PII detection returned invalid data."
+            )
+
+        # 4. Merge overlapping detections.
         stage = "pii_overlap_merge"
+
         merged_entities = merge_overlaps(detected_entities)
 
-        # 5. REDACT CURRENT MESSAGE
+        if not isinstance(merged_entities, list):
+            raise ResponseValidationError(
+                "PII entity processing failed."
+            )
+
+        # 5. Redact the current message.
+        # No original-value mapping is created or retained.
         stage = "input_redaction"
 
         redaction_result = await run_in_threadpool(
@@ -121,27 +142,37 @@ async def send_chat_message(
             merged_entities,
         )
 
+        if not isinstance(redaction_result, dict):
+            raise ResponseValidationError(
+                "Input redaction returned invalid data."
+            )
+
         sanitized_message = redaction_result.get("sanitized_text")
         redaction_count = redaction_result.get("redaction_count")
-
-        # 6. VALIDATE CURRENT MESSAGE
-        stage = "input_validation"
+        redactions = redaction_result.get("redactions")
 
         if (
             not isinstance(sanitized_message, str)
             or not sanitized_message.strip()
             or type(redaction_count) is not int
             or redaction_count != len(merged_entities)
+            or not isinstance(redactions, list)
+            or len(redactions) != redaction_count
         ):
             raise ResponseValidationError(
                 "Input privacy validation failed."
             )
 
-        # 7. SANITIZE HISTORY BEFORE SENDING TO GEMINI
+        # 6. Sanitize conversation history before Gemini.
         contents: list[dict[str, object]] = []
         history_chars = 0
 
         for item in history:
+            if not isinstance(item, dict):
+                raise ResponseValidationError(
+                    "Invalid conversation history item."
+                )
+
             role = item.get("role")
             content = item.get("content")
 
@@ -158,6 +189,11 @@ async def send_chat_message(
                 content,
             )
 
+            if not isinstance(prior_entities, list):
+                raise ResponseValidationError(
+                    "History PII detection failed."
+                )
+
             prior_entities = merge_overlaps(prior_entities)
 
             prior_result = await run_in_threadpool(
@@ -166,14 +202,19 @@ async def send_chat_message(
                 prior_entities,
             )
 
+            if not isinstance(prior_result, dict):
+                raise ResponseValidationError(
+                    "History redaction failed."
+                )
+
             safe_context = prior_result.get("sanitized_text")
-            prior_redaction_count = prior_result.get("redaction_count")
+            prior_count = prior_result.get("redaction_count")
 
             if (
                 not isinstance(safe_context, str)
                 or not safe_context.strip()
-                or type(prior_redaction_count) is not int
-                or prior_redaction_count != len(prior_entities)
+                or type(prior_count) is not int
+                or prior_count != len(prior_entities)
             ):
                 raise ResponseValidationError(
                     "Conversation context validation failed."
@@ -184,7 +225,10 @@ async def send_chat_message(
             if remaining_chars <= 0:
                 break
 
-            safe_context = safe_context[:remaining_chars]
+            # Avoid cutting a placeholder in half.
+            # Skip this history item if it cannot fit completely.
+            if len(safe_context) > remaining_chars:
+                break
 
             contents.append({
                 "role": "model" if role == "assistant" else "user",
@@ -193,13 +237,14 @@ async def send_chat_message(
 
             history_chars += len(safe_context)
 
-        # Only sanitized current message is appended.
+        # 7. Add only the sanitized current message.
         contents.append({
             "role": "user",
             "parts": [{"text": sanitized_message}],
         })
 
-        # 8. GENERATE AI RESPONSE
+        # 8. Generate the AI response.
+        # Gemini never receives the original user message.
         stage = "gemini_generation"
 
         generated_response = await run_in_threadpool(
@@ -207,7 +252,15 @@ async def send_chat_message(
             contents,
         )
 
-        # 9. VALIDATE AND SANITIZE AI RESPONSE
+        if (
+            not isinstance(generated_response, str)
+            or not generated_response.strip()
+        ):
+            raise ResponseValidationError(
+                "AI returned an invalid response."
+            )
+
+        # 9. Detect and redact PII in the AI response.
         stage = "response_validation"
 
         safe_response = await run_in_threadpool(
@@ -223,11 +276,15 @@ async def send_chat_message(
                 "AI response validation failed."
             )
 
-        # 10. ATOMIC PERSISTENCE
+        # 10. Persist sanitized content only.
         if save_history:
             stage = "chat_persistence"
 
-            title = sanitized_message.replace("\n", " ").strip()[:150]
+            title = (
+                sanitized_message
+                .replace("\n", " ")
+                .strip()[:150]
+            )
 
             saved_turn = await run_in_threadpool(
                 persist_chat_turn,
@@ -236,21 +293,35 @@ async def send_chat_message(
                 title or "New conversation",
                 sanitized_message,
                 safe_response,
-                redaction_result.get("redactions", []),
+                redactions,
                 len(merged_entities),
                 redaction_count,
             )
 
-            saved_conversation_id = saved_turn.get("conversation_id")
+            if not isinstance(saved_turn, dict):
+                raise ResponseValidationError(
+                    "Chat persistence returned invalid data."
+                )
+
+            saved_conversation_id = saved_turn.get(
+                "conversation_id"
+            )
 
             if not saved_conversation_id:
                 raise ResponseValidationError(
                     "Chat persistence returned invalid data."
                 )
 
-            conversation_id = UUID(str(saved_conversation_id))
+            try:
+                conversation_id = UUID(
+                    str(saved_conversation_id)
+                )
+            except (ValueError, TypeError, AttributeError):
+                raise ResponseValidationError(
+                    "Invalid conversation identifier."
+                ) from None
 
-        # 11. SUCCESS
+        # 11. Complete request.
         stage = "completed"
 
         logger.info(
@@ -260,9 +331,15 @@ async def send_chat_message(
         )
 
         return ChatResponse(
-            conversation_id=conversation_id if save_history else None,
+            conversation_id=(
+                conversation_id if save_history else None
+            ),
             sanitized_message=sanitized_message,
             assistant_message=safe_response,
+            detected_entities=[
+                DetectedEntity(**entity)
+                for entity in redactions
+            ],
             privacy=ChatPrivacySummary(
                 detection_count=len(merged_entities),
                 redaction_count=redaction_count,
@@ -272,7 +349,8 @@ async def send_chat_message(
 
     except HTTPException as exc:
         logger.warning(
-            "Chat request rejected request_id=%s stage=%s status_code=%s",
+            "Chat request rejected request_id=%s "
+            "stage=%s status_code=%s",
             request_id,
             stage,
             exc.status_code,
@@ -295,7 +373,7 @@ async def send_chat_message(
         )
 
         raise HTTPException(
-            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            status_code=504,
             detail="The AI service took too long to respond. Please try again.",
             headers={"X-Request-ID": request_id},
         ) from None
@@ -308,8 +386,22 @@ async def send_chat_message(
         )
 
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
+            status_code=502,
             detail="The AI response exceeded the allowed size. Please try again.",
+            headers={"X-Request-ID": request_id},
+        ) from None
+
+    except GeminiIncompleteResponseError:
+        logger.warning(
+            "Chat provider returned incomplete response "
+            "request_id=%s stage=%s",
+            request_id,
+            stage,
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="The AI response was incomplete. Please send your message again.",
             headers={"X-Request-ID": request_id},
         ) from None
 
@@ -321,7 +413,7 @@ async def send_chat_message(
         )
 
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_code=503,
             detail="The AI service is busy. Please try again shortly.",
             headers={"X-Request-ID": request_id},
         ) from None
@@ -334,38 +426,37 @@ async def send_chat_message(
         )
 
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_code=503,
             detail="The AI service is temporarily unavailable.",
             headers={"X-Request-ID": request_id},
         ) from None
 
     except (GeminiServiceError, ResponseValidationError) as exc:
         logger.error(
-            "Chat processing rejected request_id=%s stage=%s error_type=%s",
+            "Chat processing rejected request_id=%s "
+            "stage=%s error_type=%s",
             request_id,
             stage,
             type(exc).__name__,
         )
 
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=(
-                "Your message could not be processed safely. "
-                "Please try again."
-            ),
+            status_code=503,
+            detail="Your message could not be processed safely. Please try again.",
             headers={"X-Request-ID": request_id},
         ) from None
 
     except Exception as exc:
         logger.error(
-            "Chat request failed request_id=%s stage=%s error_type=%s",
+            "Chat request failed request_id=%s "
+            "stage=%s error_type=%s",
             request_id,
             stage,
             type(exc).__name__,
         )
 
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            status_code=503,
             detail="Chat service is temporarily unavailable.",
             headers={"X-Request-ID": request_id},
         ) from None
