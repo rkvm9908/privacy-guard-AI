@@ -57,6 +57,22 @@ function formatDate(value) {
   }).format(date)
 }
 
+// Clean Markdown symbols for readable history messages.
+function formatHistoryMessage(content) {
+  if (typeof content !== 'string') return ''
+
+  return content
+    .replace(/\*\*(.*?)\*\*/gs, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/__(.*?)__/gs, '$1')
+    .replace(/_([^_\n]+)_/g, '$1')
+    .replace(/~~(.*?)~~/gs, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 function getErrorMessage(error) {
   const status = error?.response?.status
 
@@ -122,10 +138,8 @@ export default function History() {
   const [detailError, setDetailError] = useState('')
   const [deletingId, setDeletingId] = useState(null)
 
-  // Reference to the conversation detail panel
   const detailRef = useRef(null)
 
-  // Automatically target the conversation panel on mobile
   useEffect(() => {
     if (!selected || detailLoading || !detailRef.current) return
 
@@ -420,7 +434,7 @@ export default function History() {
                           </time>
                         </div>
 
-                        <p>{message.content}</p>
+                        <p>{formatHistoryMessage(message.content)}</p>
                       </article>
                     ))
                   ) : (
